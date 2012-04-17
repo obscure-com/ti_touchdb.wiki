@@ -9,6 +9,30 @@ Requirements:
 
 Ensure that the TITANIUM_SDK variable in the `titanium.xcconfig` file points to your Titanium SDK installation (default is `$(HOME)/Library/Application Support/Titanium`).
 
+There is a [bug](https://jira.appcelerator.org/browse/TIMOB-8381) in the Titanium SDK versions 2.0.1 and earlier where the `ENSURE_ARG_OR_NIL_AT_INDEX` macro does not properly convert an argument of type NSNull to nil.  Edit `TiBase.h` and replace the implementation of that macro (near line 130) with the following:
+
+~~~
+#define ENSURE_ARG_OR_NIL_AT_INDEX(out,args,index,type) \
+if (args==nil || args==[NSNull null]) \
+{ \
+out = nil; \
+} \
+else if ([args isKindOfClass:[NSArray class]]) { \
+if ([args count]>index) {\
+out = [args objectAtIndex:index]; \
+}\
+else { \
+out = nil; \
+} \
+if ([out isKindOfClass:[NSNull class]]) { \
+out = nil;\
+} \
+if (out && ![out isKindOfClass:[type class]]) { \
+[self throwException:TiExceptionInvalidType subreason:[NSString stringWithFormat:@"expected: %@, was: %@",[type class],[out class]] location:CODELOCATION]; \
+} \
+} \
+~~~
+
 Build the module with `./build.py`.
 
 ## Android
