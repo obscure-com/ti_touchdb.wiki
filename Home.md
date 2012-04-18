@@ -11,17 +11,10 @@ TiTouchDB requires that the TouchDB and TouchDBListener frameworks are installed
 
 ## Usage
 
-At this time, the only way to interact with a TouchDB instance is through the HTTP interface.  I plan on adding an in-process, synchronous interface similar to [CouchCocoa](https://github.com/couchbaselabs/CouchCocoa) in the future.
+Here's how to load up the module and get a database object:
 
-Here's how to load up the module and start the embedded HTTP server:
+    var TiTouchDB = require('com.obscure.TiTouchDB');
+    var db = TiTouchDB.databaseNamed('books');
+    db.ensureCreated();
 
-    var TouchDB = require('com.obscure.ti_touchdb');
-    var CouchClient = require('lib/couch_client').CouchClient;
-
-    var client;
-    TouchDB.startListenerOnPort(5985, function() {
-      client = new CouchClient('http://localhost:5985/', null, true);
-      // start up/populate your UI
-    });
-
-See samples/CouchBooks for a complete, working example.
+See the [API documentation](/pegli/ti_touchdb/blob/master/mobile/ios/documentation/index.md) and [TouchBooks sample](/pegli/ti_touchdb/tree/master/samples/TouchBooks) for more information.
