@@ -2,6 +2,12 @@ To learn more about TouchDB, the underlying implementation of this module, see t
 
 ## Usage
 
+Edit `tiapp.xml` and add the module to the `modules` section:
+
+    <modules>
+        <module version="0.3" platform="iphone">com.obscure.TiTouchDB</module>
+    </modules>
+
 Here's how to load up the module and get a database object:
 
     var TiTouchDB = require('com.obscure.TiTouchDB');
