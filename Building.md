@@ -11,7 +11,7 @@ TiTouchDB includes TouchDB and CouchCocoa as submodules, and both of these proje
 
 1. Clone the source code using `git clone git@github.com:pegli/ti_touchdb.git`
 1. cd to the folder you cloned into (`ti_touchdb`, if you used the command in the previous step), and run `git submodule init`, then `git submodule update`.
-1. cd to `mobile/ios/vendor/TouchDB` and run `git submodule init && git submodule update`
+1. cd to `mobile/ios/vendor/TouchDB-iOS` and run `git submodule init && git submodule update`
 1. cd `../CouchCocoa` and run `git submodule init && git submodule update`
 
 There is a [bug](https://jira.appcelerator.org/browse/TIMOB-8381) in the Titanium SDK versions 2.0.1 and earlier where the `ENSURE_ARG_OR_NIL_AT_INDEX` macro does not properly convert an argument of type NSNull to nil.  Edit `TiBase.h` in your Titanium SDK and replace the implementation of that macro (near line 130) with the following:
