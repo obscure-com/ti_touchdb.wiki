@@ -13,8 +13,10 @@ TiTouchDB includes TouchDB and CouchCocoa as submodules, and both of these proje
 1. cd to the folder you cloned into (`ti_touchdb`, if you used the command in the previous step), and run `git submodule init`, then `git submodule update`.
 1. cd to `mobile/ios/vendor/TouchDB-iOS` and run `git submodule init && git submodule update`
 1. cd `../CouchCocoa` and run `git submodule init && git submodule update`
-
-There is a [bug](https://jira.appcelerator.org/browse/TIMOB-8381) in the Titanium SDK versions 2.0.1 and earlier where the `ENSURE_ARG_OR_NIL_AT_INDEX` macro does not properly convert an argument of type NSNull to nil.  Edit `TiBase.h` in your Titanium SDK and replace the implementation of that macro (near line 130) with the following:
+1. cd `../..` and edit `titanium.xcconfig`:
+  * Ensure that the TITANIUM_HOME variable file points to your Titanium SDK installation (default is `$(HOME)/Library/Application Support/Titanium`).
+  * Ensure that the TITANIUM_SDK_VERSION is set to an installed SDK.
+1. There is a [bug](https://jira.appcelerator.org/browse/TIMOB-8381) in the Titanium SDK versions 2.0.1 and earlier where the `ENSURE_ARG_OR_NIL_AT_INDEX` macro does not properly convert an argument of type NSNull to nil.  Edit `TiBase.h` in your Titanium SDK and replace the implementation of that macro (near line 130) with the following:
 
 ~~~
 #define ENSURE_ARG_OR_NIL_AT_INDEX(out,args,index,type) \
@@ -38,7 +40,7 @@ if (out && ![out isKindOfClass:[type class]]) { \
 } \
 ~~~
 
-Ensure that the TITANIUM_HOME variable in the `titanium.xcconfig` file points to your Titanium SDK installation (default is `$(HOME)/Library/Application Support/Titanium`).  Build the module with `./build.py` and copy the module file to `$TITANIUM_HOME`.
+Build the module with `./build.py` and copy the module file to `$TITANIUM_HOME`.
 
 ## Android
 
