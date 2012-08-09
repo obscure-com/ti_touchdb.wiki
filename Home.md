@@ -7,7 +7,7 @@ TiTouchDB will only run on iOS 5.0 or later.  By default, Titanium applications 
 Edit `tiapp.xml` and add the module to the `modules` section:
 
     <modules>
-        <module version="0.3" platform="iphone">com.obscure.titouchdb</module>
+        <module version="0.4" platform="iphone">com.obscure.titouchdb</module>
     </modules>
 
 # Android usage
@@ -15,7 +15,7 @@ Edit `tiapp.xml` and add the module to the `modules` section:
 Edit `tiapp.xml` and add the module to the `modules` section:
 
     <modules>
-        <module version="0.1" platform="android">com.obscure.titouchdb</module>
+        <module version="0.4" platform="android">com.obscure.titouchdb</module>
     </modules>
 
 The iOS and Android versions are currently out of sync while the Android code is under development.
