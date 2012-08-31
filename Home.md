@@ -2,23 +2,34 @@ To learn more about TouchDB, the underlying implementation of this module, see t
 
 ## iOS Usage
 
-TiTouchDB will only run on iOS 5.0 or later.  By default, Titanium applications are configured with a minimum required OS version of 4.0.  To change the minimum OS version for your Titanium project, open the project in Xcode, navigate to the Info tab of the project, and change "iOS Deployment Target" to 5.0.
+TiTouchDB will only run on iOS 5.0 or later.  By default, Titanium applications are configured with a minimum required OS version of 4.0.  With earlier versions of the Titanium SDK, you could open the generated Xcode project file and change the deployment target version to 5.0, but more recent (2.1.x) versions of the SDK, that file gets overwritten on each build.  There is an [open bug](https://jira.appcelerator.org/browse/TIMOB-10366) that promises a fix for this soon.  In the meantime, you will need to edit the project file templates in your SDK directory to do the following:
 
-Edit `tiapp.xml` and add the module to the `modules` section:
+* change all instances of `IPHONEOS_DEPLOYMENT_TARGET = 4.0;` to `IPHONEOS_DEPLOYMENT_TARGET = 5.0;`
+* remove all references to `armv6`
+
+The file templates are:
+```
+iphone/iphone/Titanium.xcodeproj/project.pbxproj
+module/iphone/templates/___PROJECTNAME___.xcodeproj/project.pbxproj
+```
+
+*IMPORTANT NOTE*: obviously, this will affect all the projects you build with the modified SDK.  You might consider copying your current SDK file and modifying the copy.
+
+Once you have the minimum SDK set, copy the module ZIP file to either the project root directory (the same directory as tiapp.xml) or your Titanium installation.  Build your project to expand the module archive.  Once that is done, you can edit `tiapp.xml` and add the module to the `modules` section:
 
     <modules>
         <module version="0.4" platform="iphone">com.obscure.titouchdb</module>
     </modules>
 
+If you're using Titanium Studio, you can edit tiapp.xml and add the module from the fancy GUI.
+
 # Android usage
 
-Edit `tiapp.xml` and add the module to the `modules` section:
+Copy the module ZIP file to either the project root directory (the same directory as tiapp.xml) or your Titanium installation.  Build your project to expand the module archive.  Edit `tiapp.xml` and add the module to the `modules` section:
 
     <modules>
         <module version="0.4" platform="android">com.obscure.titouchdb</module>
     </modules>
-
-The iOS and Android versions are currently out of sync while the Android code is under development.
 
 # Loading the module
 
