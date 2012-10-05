@@ -130,5 +130,10 @@ Right now, there isn't much to look at.  Once we have defined our models, we can
 `loadBookList()`, and the event handlers will be implemented when the UI for viewing and
 editing a book are done.  This is enough code to build and run the app, however; in a 
 Terminal window, cd to the project directory  and run `alloy run` (iOS) or `alloy run . android`
-(Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator.
+(Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator (see [TIMOB-10072](http://jira.appcelerator.org/browse/TIMOB-10072) for a workaround if the emulator won't run).
 
+Next, let's build the table header.  Run `alloy generate controller index_header`, then open
+`views/index_header.xml` and replace the contents with the following markup:
+
+```xml
+```
