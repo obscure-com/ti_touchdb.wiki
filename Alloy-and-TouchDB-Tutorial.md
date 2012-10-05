@@ -91,12 +91,24 @@ generated files to create the book list screen, starting with the view file.  Op
 <Alloy>
   <Window id="main" platform="ios">
     <NavigationGroup id="nav">
-      <Window onOpen="loadBookList">
+      <Window class="booklist" title="Books" onOpen="loadBookList">
+        <View id="header">
+          <TabbedBar onClick="changeGrouping">
+            <Labels>
+              <Label>Author</Label>
+              <Label>Copyright</Label>
+            </Labels>
+          </TabbedBar>
+        </View>
         <TableView id="tableView"/>
       </Window>
     </NavigationGroup>
   </Window>
-  <Window id="main" platform="android" onOpen="loadBookList">
+  <Window id="main" class="booklist" title="Books" platform="android" onOpen="loadBookList">
+    <View id="header">
+      <Switch id="authorSwitch" titleOn="Author" titleOff="Author" onClick="changeGrouping"/>
+      <Switch id="copyrightSwitch" titleOn="Copyright" titleOff="Copyright" onClick="changeGrouping"/>
+    </View>
     <TableView id="tableView"/>
   </Window>
 </Alloy>
@@ -104,36 +116,88 @@ generated files to create the book list screen, starting with the view file.  Op
 
 In this view file, we declare two different root windows: one for iOS that has a navigation controller
 and a plain window for Android.  The Alloy build process will automatically select the correct window
-to use based on the platform being built and will ignore the other one.
+to use based on the platform being built and will ignore the other one.  In each window, we define a
+header view to hold the table grouping controls and the table view itself (we don't use the `headerView`
+property of TableView due to [this bug](http://jira.appcelerator.org/browse/TIMOB-11232)).
+
+There are a few styles that we need to apply to the view in order to get everything laid out the way
+we want.  Open `app/styles/index.tss` and replace the contents with the following styles:
+
+```css
+"#main": {
+  backgroundColor: 'white',
+  fullscreen: true
+},
+
+".booklist": {
+  layout: 'vertical'
+},
+
+"#header": {
+  height: '48dp',
+  backgroundColor: 'white',
+},
+
+"TableView": {
+  height: Ti.UI.Fill
+},
+
+"TabbedBar[platform=ios]": {
+  bottom: '6dp',
+  height: Ti.UI.SIZE,
+  width: Ti.UI.SIZE,
+  style: Ti.UI.iPhone.SystemButtonStyle.BAR,
+},
+
+"Switch[platform=android]": {
+  style: Ti.UI.Android.SWITCH_STYLE_TOGGLEBUTTON
+},
+
+"#authorSwitch": {
+  left: '10%',
+  width: '35%',
+},
+
+"#copyrightSwitch": {
+  right: '10%',
+  width: '35%',
+}
+```
 
 Now that we have a view, let's edit the associated controller and add code to open up the window and
-handle the `onOpen` event we declared in the view.  Open `app/controller/index.js` and replace the
+handle the events we declared in the view.  Open `app/controller/index.js` and replace the
 contents with the following code:
 
 ```javascript
 function loadBookList(e) {
+  // TODO
+}
+
+function changeGrouping(e) {
+  // TODO 
 }
 
 Ti.App.addEventListener('books:show_book', function(e) {
+  
 });
 
 Ti.App.addEventListener('books:edit_book', function(e) {
+  
 }); 
 
 Ti.App.addEventListener('books:create_book', function(e) {
+  
 }); 
 
 $.main.open();
 ```
 
 Right now, there isn't much to look at.  Once we have defined our models, we can implement
-`loadBookList()`, and the event handlers will be implemented when the UI for viewing and
-editing a book are done.  This is enough code to build and run the app, however; in a 
-Terminal window, cd to the project directory  and run `alloy run` (iOS) or `alloy run . android`
-(Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator (see [TIMOB-10072](http://jira.appcelerator.org/browse/TIMOB-10072) for a workaround if the emulator won't run).
+`loadBookList()` and `changeGrouping()`.  The event handlers will be implemented when we
+create the UI for viewing and editing a book. This is enough code to build and run the app,
+however; in a Terminal window, cd to the project directory  and run `alloy run` (iOS)
+or `alloy run . android` (Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator (see [TIMOB-10072](http://jira.appcelerator.org/browse/TIMOB-10072) for a workaround if the emulator won't run).
+Here's what you should see:
 
-Next, let's build the table header.  Run `alloy generate controller index_header`, then open
-`views/index_header.xml` and replace the contents with the following markup:
+![iOS book list screen](images/image1_ios.png) ![Android book list screen](images/image1_android.png)
 
-```xml
-```
