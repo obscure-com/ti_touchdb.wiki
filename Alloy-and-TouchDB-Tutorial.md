@@ -301,7 +301,7 @@ the following:
 config: {
   adapter: {
     type: "titouchdb",
-    dbname: Alloy.CFG.books_db_name,
+    dbname: this.Alloy.CFG.books_db_name,
     collection_name: "book",
     views: ["by_author", "by_published"],
     view_options: {
@@ -315,10 +315,59 @@ Here's what each of these configuration options means:
 
 * **type** (required) the persistence adapter name, must be `titouchdb`
 * **dbname** (required) the name of the TouchDB database where this model is stored.  See,
-we used Alloy.CFG again!  We're so smart.
+we used Alloy.CFG again!  We're so smart...
 * **views** (required) the names of the views in the TouchDB database that will correspond
 to Collections
 * **view_options** (optional) any options that we want to use when we access the view.  In
 this case, we are passing `prefetch: true` to instruct TouchDB to return the full source
 document with each view row.
 
+Next, we need to tell Backbone how to map a row consisting of a key, value, and optional document
+into a Model object.  Edit the `extendCollection` function as follows:
+
+```javascript
+  extendCollection: function(Collection) {
+    _.extend(Collection.prototype, {
+      map_row: function(Model, row) {
+        return new Model(row.document.properties);
+      }
+    });
+    return Collection;
+  }
+```
+
+The `map_row` function simply takes the source document object from the provided view row and
+uses it to create a new instance of the type that is passed in the `Model` parameter, which will
+be a model type appropriate to the collection.
+
+That about wraps up the TouchDB-specific part of the tutorial!  From now on, we'll be working
+with the Backbone model objects just like you would if you were using one of the built-in
+persistence adapters.
+
+Populating the Book List
+------------------------
+
+Open `app/controllers/index.js` and add the following code to create the books Collection
+and populate the table view:
+
+```javascript
+var books = Alloy.createCollection("Book");
+books.on('fetch', function(e) {
+  $.tableView.refresh(books);
+});
+
+$.tableView.refresh = function(collection) {
+  var data = [];
+  collection.each(function(book) {
+    var row = Ti.UI.createTableViewRow({
+      title: book.get('title')
+    });
+    data.push(row);
+  });
+  this.setData(data);
+};
+
+function loadBookList(e) {
+  books.fetch();
+}
+```
