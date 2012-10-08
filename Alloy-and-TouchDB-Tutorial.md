@@ -201,17 +201,17 @@ Here's what you should see:
 
 ![iOS book list screen](images/image1_ios.png) ![Android book list screen](images/image1_android.png)
 
-Book Model
-----------
+Book List View Functions
+------------------------
 
 We're going to head back into database-land now and set up the Alloy models which will provide the data
-populate the book list screen.  Alloy includes the [Backbone](http://backbonejs.org) persistence
+for the book list screen.  Alloy includes the [Backbone](http://backbonejs.org) persistence
 framework and ships with adapters to store to a properties file, SQLite, or HTML5 LocalStorage.
+If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
+on the Alloy web site for an introduction to using the persistence objects.
 The [TouchDB persistence adapter](https://github.com/pegli/alloy-ti_touchdb) that we installed 
 during the project setup gives us the additional ability to store objects in a local TouchDB
-database.  If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
-on the Alloy web site for an introduction to using the persistence objects.  The TouchDB persistence
-adapter maps a Model object in Alloy to a document in TouchDB and a Collection
+database.  This adapter maps a Model object in Alloy to a document in TouchDB and a Collection
 to a TouchDB view.  You don't have to know anything about the TouchDB API
 to work with persistent documents in Alloy, but you do have to be able to create TouchDB views
 for the persistence adapter to use to fetch collections of model objects.
@@ -221,15 +221,104 @@ in the database through a map function.  The map function may output one or more
 which consist of a key,
 a value, and (optionally) the source document used to generate the row.  When a view is queried,
 the rows are returned in the [lexicographic order](http://wiki.apache.org/couchdb/View_collation)
-of their keys.  For the book list screen, we are going to create two views that correspond to
+of their keys.  Views are automatically updated as source documents are added, modified, and
+removed.  For the book list screen, we are going to create two views that correspond to
 the two sorting options we built into the UI: sort by author and sort by publication year.
-
-Views are stored in TouchDB in a [design document](http://guide.couchdb.org/draft/design.html).
-
-
-
 I find that the easiest way to write view functions is to prototype
 them in CouchDB running on my Mac (download from the [CouchDB site](http://couchdb.apache.org/)) to
 make sure they work as expected, then copy them into the app.  If you aren't familiar with CouchDB
 and Futon, the web based admin tool, check out the [Tour](http://guide.couchdb.org/draft/tour.html)
-chapter in the CouchDB Guide.
+chapter in the CouchDB Guide.  For this tutorial, I'm just going to show the view functions so
+we can concentrate on the app code:
+
+```javascript
+// books by author map function
+function(doc) {
+  if (doc.author) {
+    emit(doc.author, null);
+  }
+}
+
+// books by publication year map function
+function(doc) {
+  if (doc.published && doc.published.length > 0) {
+    emit(doc.published[0], null);
+  }
+}
+```
+
+Our map functions are emitting the document value that we want to sort by as the key
+and `null` as the value since we will be using the entire source document to populate
+the objects in our collection.
+
+Views are stored in TouchDB in a [design document](http://guide.couchdb.org/draft/design.html),
+which is just a normal database document with a special name.  There are many ways that we
+could add a design document containing our view functions to the local TouchDB database, and
+in this tutorial I'm going to share a method for loading documents that works well during the
+design and development phases of an app.  First, we are going to create a JSON document in
+[CouchDB bulk document format](http://wiki.apache.org/couchdb/HTTP_Bulk_Document_API) which
+contains our design doc and put it in a new directory named `app/assets/schema`.  Here's that
+doc:
+
+```javascript
+{
+  "docs": [
+    {
+       "_id": "_design/books",
+       "language": "javascript",
+       "views": {
+           "by_author": {
+               "map": "function(doc) {\n  if (doc.author) {\n    emit(doc.author, null);\n  }\n}"
+           },
+           "by_published": {
+               "map": "function(doc) {\n  if (doc.published && doc.published.length > 0) {\n    emit(doc.published[0], null);\n  }\n}"
+           }
+       }
+    }
+  ]  
+}
+```
+
+Next, we're going to add code to `app/alloy.js` which loads all documents in the `schema`
+directory into TouchDB.  To avoid loading the same doc each time we launch the app, we're
+also going to create a document in the database named `schema` which will keep track of
+the documents that have already been loaded.  The `schema` doc will have a single field
+named `applied` that holds the MD5 checksums of the files that have been loaded.  Using
+the checksum of the file contents allows us to update the schema docs during development.
+Any change will result in the document being reloaded into TouchDB the next time the
+app is launched.  See [alloy.js](https://github.com/pegli/ti_touchdb/blob/master/samples/TouchBooksAlloy/app/alloy.js)
+for the document loader implementation.
+
+Book List Model
+---------------
+
+Now that we've created the views for our model and collection objects, let's create the
+Alloy model files.  Run `alloy generate model Book titouchdb`, which will create a new
+file named `app/models/Book.js`.  Edit that file and update the configuration to match
+the following:
+
+```javascript
+config: {
+  adapter: {
+    type: "titouchdb",
+    dbname: Alloy.CFG.books_db_name,
+    collection_name: "book",
+    views: ["by_author", "by_published"],
+    view_options: {
+      prefetch: true
+    }
+  }
+},		
+```
+
+Here's what each of these configuration options means:
+
+* **type** (required) the persistence adapter name, must be `titouchdb`
+* **dbname** (required) the name of the TouchDB database where this model is stored.  See,
+we used Alloy.CFG again!  We're so smart.
+* **views** (required) the names of the views in the TouchDB database that will correspond
+to Collections
+* **view_options** (optional) any options that we want to use when we access the view.  In
+this case, we are passing `prefetch: true` to instruct TouchDB to return the full source
+document with each view row.
+
