@@ -138,7 +138,7 @@ Open `app/view/book_list.xml` and replace the contents with the following:
 <Alloy>
   <Window class="booklist" title="Books" onOpen="loadBookList">
     <View id="header" platform="ios">
-      <TabbedBar onClick="changeGrouping">
+      <TabbedBar index="0" onClick="changeGrouping">
         <Labels>
           <Label>Author</Label>
           <Label>Published</Label>
@@ -146,7 +146,7 @@ Open `app/view/book_list.xml` and replace the contents with the following:
       </TabbedBar>
     </View>
     <View id="header" platform="android">
-      <Switch id="authorSwitch" titleOn="Author" titleOff="Author" onClick="changeGrouping"/>
+      <Switch id="authorSwitch" titleOn="Author" titleOff="Author" value="true" onClick="changeGrouping"/>
       <Switch id="publishedSwitch" titleOn="Published" titleOff="Published" onClick="changeGrouping"/>
     </View>
     <TableView id="tableView"/>
@@ -311,6 +311,10 @@ Any change will result in the document being reloaded into TouchDB the next time
 app is launched.  See [alloy.js](https://github.com/pegli/ti_touchdb/blob/master/samples/TouchBooksAlloy/app/alloy.js)
 for the document loader implementation.
 
+If you want to pre-populate your TouchDB database with book documents, you can add a
+JSON file like [this one](https://github.com/pegli/ti_touchdb/blob/master/samples/TouchBooksAlloy/app/assets/schema/sample_data.json)
+to the `schema` directory.
+
 Book List Model
 ---------------
 
@@ -373,6 +377,7 @@ Open `app/controllers/book_list.js` and add the following code to create the boo
 and populate the table view:
 
 ```javascript
+var currentView = 'by_author';
 var books = Alloy.createCollection("Book");
 books.on('fetch', function(e) {
   $.tableView.refresh(books);
@@ -390,17 +395,92 @@ $.tableView.refresh = function(collection) {
 };
 
 function loadBookList(e) {
-  books.fetch();
+  books.fetch({ view: currentView });
 }
 
 function changeGrouping(e) {
+  // TODO
+}
+```
+
+In this file, we are creating the collection of book model objects by calling
+`Alloy.createCollection(...)`.  The collection starts off empty; we need to call the `fetch()`
+method to request that Backbone fetch the collection objects.  This call is asynchronous, so
+we set up an event listener on the collection that runs when the `fetch` event is received.  This
+listener calls a method that populates the table view's rows.  If you pre-populated your database
+as described above, you can run the app now and see a list of titles ordered by author.
+
+Now let's implement the `changeGrouping()` function so we can switch between the two views:
+
+```javascript
+function changeGrouping(e) {
   if (OS_ANDROID) {
     if (e.source.id === 'authorSwitch') {
+      if (e.source.value) {
+        currentView = 'by_author';
+      }
       $.publishedSwitch.value = !e.source.value;
     }
     else if (e.source.id === 'publishedSwitch') {
+      if (e.source.value) {
+        currentView = 'by_published';
+      }
       $.authorSwitch.value = !e.source.value;
     }
   }
+  else if (OS_IOS) {
+    switch (e.index) {
+      case 0:
+        currentView = 'by_author';
+        break;
+      case 1:
+        currentView = 'by_published';
+        break;
+    }
+  }
+  loadBookList();
 }
 ```
+
+Leaving aside the code that deals with the platform-specific controls and switch states, the main
+point of this function is to change the value of `currentView` and call `loadBookList()` to re-fetch
+the collection and trigger an update of the table rows.  Run this code and click on the tabbed bar
+or switches to see the ordering change.  We still haven't implemented the table view sections yet,
+so let's do that in the `refresh()` method:
+
+```javascript
+$.tableView.refresh = function(collection) {
+  var data = [];
+  var section = null;
+  collection.each(function(book) {
+    var groupProperty;
+    if (currentView === 'by_author') {
+      groupProperty = book.get('author');
+    }
+    else if (currentView === 'by_published') {
+      groupProperty = book.get('published')[0];
+    }
+    
+    if (!section || section.headerTitle !== groupProperty) {
+      if (section) {
+        data.push(section);
+      }
+      section = Ti.UI.createTableViewSection({
+        headerTitle: groupProperty
+      });
+    }
+    
+    var row = Ti.UI.createTableViewRow({
+      title: book.get('title')
+    });
+    section.add(row);
+  });
+  data.push(section); // last section
+  
+  this.setData(data);
+};
+```
+
+Run the app again to see sections:
+
+![iOS Step 2](images/image2_ios.png)  ![Android Step 2](images/image2_android.png)
