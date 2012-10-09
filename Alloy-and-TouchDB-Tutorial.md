@@ -16,15 +16,15 @@ of what such a document would look like:
    "isbn": "9780596155896",
    "title": "CouchDB: The Definitive Guide",
    "author": "J. Chris Anderson",
-   "copyright": [2010,9]
+   "published": [2010,9]
 }
 ```
 
 This is obviously a simplification of the metadata about a book -- for example, the structure implies
 that a book only has one author -- but it will do for the tutorial.  One item to note is that the
-copyright date is expressed as an array containing the year, month, and day of copyright.  JSON
+published date is expressed as an array containing the year, month, and day of publication.  JSON
 doesn't have an intrinsic type of dates and most often I would recommend storing seconds since the
-epoch for date values.  Many books do not provide full copyright dates, however, so by using the
+epoch for date values.  Many books do not provide full publication dates, however, so by using the
 array format we can store the parts of the date that we have and ignore the ones we don't.
 
 Project Setup
@@ -81,7 +81,7 @@ Book List Screen
 
 The Book List is the first screen that the user will see when the app starts.  It will consist of a
 sectioned table view listing all of the books in the database and a table header containing a control
-to switch between two grouping and sorting methods, author and by copyright year.
+to switch between two grouping and sorting methods, author and by publication year.
 
 Alloy has already created a placeholder screen in the app named "index".  We're going to edit the 
 generated files to create the book list screen, starting with the view file.  Open the file named
@@ -91,46 +91,83 @@ generated files to create the book list screen, starting with the view file.  Op
 <Alloy>
   <Window id="main" platform="ios">
     <NavigationGroup id="nav">
-      <Window class="booklist" title="Books" onOpen="loadBookList">
-        <View id="header">
-          <TabbedBar onClick="changeGrouping">
-            <Labels>
-              <Label>Author</Label>
-              <Label>Copyright</Label>
-            </Labels>
-          </TabbedBar>
-        </View>
-        <TableView id="tableView"/>
-      </Window>
+      <Require src="book_list"/>
     </NavigationGroup>
   </Window>
-  <Window id="main" class="booklist" title="Books" platform="android" onOpen="loadBookList">
-    <View id="header">
+  <Require id="main" src="book_list" platform="android"/>
+</Alloy>
+```
+
+In this view, we create a root window with a navigation controller for iOS, which itself contains the
+book list window.  For Android, we simply import the book list window.  By adding the `platform`
+attributes to the respective XML elements, we are instructing the Alloy build process to include
+the correct markup on the platform being built.
+
+Open the `app/styles/index.tss` file and replace the contents with the following styles:
+
+```css
+"#main": {
+  backgroundColor: 'white',
+  fullscreen: true
+}
+```
+
+Edit `app/controllers/index.js` and replace the contents with the following code:
+
+```javascript
+if (OS_IOS) {
+  $.main.open();
+}
+else if (OS_ANDROID) {
+  $.main.getView().open();
+}
+
+```
+
+Ok, why did we have to add that `getView()` call for Android?  Whenever you use `<Require/>`
+in an Alloy view file, the resulting object is the controller class, not the view class, so
+you have to get the controller's view and open it.  For iOS, the `<Require/>` is inside a
+NavigationGroup object, and it appears in this case that Alloy knows how to handle a required
+view inside another view.  My advice is to just go with the flow on this one.
+
+Next, we need to build the `book_list` view that we required in the `index` view.  Run
+`alloy generate view book_list` from the command line to create the XML and style files.
+Open `app/view/book_list.xml` and replace the contents with the following:
+
+```xml
+<Alloy>
+  <Window class="booklist" title="Books" onOpen="loadBookList">
+    <View id="header" platform="ios">
+      <TabbedBar onClick="changeGrouping">
+        <Labels>
+          <Label>Author</Label>
+          <Label>Published</Label>
+        </Labels>
+      </TabbedBar>
+    </View>
+    <View id="header" platform="android">
       <Switch id="authorSwitch" titleOn="Author" titleOff="Author" onClick="changeGrouping"/>
-      <Switch id="copyrightSwitch" titleOn="Copyright" titleOff="Copyright" onClick="changeGrouping"/>
+      <Switch id="publishedSwitch" titleOn="Published" titleOff="Published" onClick="changeGrouping"/>
     </View>
     <TableView id="tableView"/>
   </Window>
 </Alloy>
 ```
 
-In this view file, we declare two different root windows: one for iOS that has a navigation controller
-and a plain window for Android.  The Alloy build process will automatically select the correct window
-to use based on the platform being built and will ignore the other one.  In each window, we define a
+In this window, we define a 
 header view to hold the table grouping controls and the table view itself (we don't use the `headerView`
-property of TableView due to [this bug](http://jira.appcelerator.org/browse/TIMOB-11232)).
+property of TableView due to [this bug](http://jira.appcelerator.org/browse/TIMOB-11232)).  Once again,
+we're using the `platform` attribute to show a tabbed bar for iOS and a list of switches for Android.
+Notice that both switches on Android and the tabbed bar are calling the `changeGrouping()` function
+in our controller, however, so a single function will handle both UI types. 
 
 There are a few styles that we need to apply to the view in order to get everything laid out the way
 we want.  Open `app/styles/index.tss` and replace the contents with the following styles:
 
 ```css
-"#main": {
-  backgroundColor: 'white',
-  fullscreen: true
-},
-
 ".booklist": {
-  layout: 'vertical'
+  layout: 'vertical',
+  backgroundColor: 'white'
 },
 
 "#header": {
@@ -158,15 +195,15 @@ we want.  Open `app/styles/index.tss` and replace the contents with the followin
   width: '35%',
 },
 
-"#copyrightSwitch": {
+"#publishedSwitch": {
   right: '10%',
   width: '35%',
 }
 ```
 
-Now that we have a view, let's edit the associated controller and add code to open up the window and
-handle the events we declared in the view.  Open `app/controller/index.js` and replace the
-contents with the following code:
+Now that we have the book list window defined and styled, let's create a controller and implement
+the two event handler functions from the view XML.  Create a file named `app/controller/index.js`
+and add the following code:
 
 ```javascript
 function loadBookList(e) {
@@ -176,28 +213,194 @@ function loadBookList(e) {
 function changeGrouping(e) {
   // TODO 
 }
-
-Ti.App.addEventListener('books:show_book', function(e) {
-  
-});
-
-Ti.App.addEventListener('books:edit_book', function(e) {
-  
-}); 
-
-Ti.App.addEventListener('books:create_book', function(e) {
-  
-}); 
-
-$.main.open();
 ```
 
 Right now, there isn't much to look at.  Once we have defined our models, we can implement
-`loadBookList()` and `changeGrouping()`.  The event handlers will be implemented when we
-create the UI for viewing and editing a book. This is enough code to build and run the app,
+`loadBookList()` and `changeGrouping()`.  This is enough code to build and run the app,
 however; in a Terminal window, cd to the project directory  and run `alloy run` (iOS)
 or `alloy run . android` (Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator (see [TIMOB-10072](http://jira.appcelerator.org/browse/TIMOB-10072) for a workaround if the emulator won't run).
 Here's what you should see:
 
 ![iOS book list screen](images/image1_ios.png) ![Android book list screen](images/image1_android.png)
 
+Book List View Functions
+------------------------
+
+We're going to head back into database-land now and set up the Alloy models which will provide the data
+for the book list screen.  Alloy includes the [Backbone](http://backbonejs.org) persistence
+framework and ships with adapters to store to a properties file, SQLite, or HTML5 LocalStorage.
+If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
+on the Alloy web site for an introduction to using the persistence objects.
+The [TouchDB persistence adapter](https://github.com/pegli/alloy-ti_touchdb) that we installed 
+during the project setup gives us the additional ability to store objects in a local TouchDB
+database.  This adapter maps a Model object in Alloy to a document in TouchDB and a Collection
+to a TouchDB view.  You don't have to know anything about the TouchDB API
+to work with persistent documents in Alloy, but you do have to be able to create TouchDB views
+for the persistence adapter to use to fetch collections of model objects.
+
+A TouchDB view is an ordered list of rows that is generated by running all of the documents
+in the database through a map function.  The map function may output one or more rows, each of
+which consist of a key,
+a value, and (optionally) the source document used to generate the row.  When a view is queried,
+the rows are returned in the [lexicographic order](http://wiki.apache.org/couchdb/View_collation)
+of their keys.  Views are automatically updated as source documents are added, modified, and
+removed.  For the book list screen, we are going to create two views that correspond to
+the two sorting options we built into the UI: sort by author and sort by publication year.
+I find that the easiest way to write view functions is to prototype
+them in CouchDB running on my Mac (download from the [CouchDB site](http://couchdb.apache.org/)) to
+make sure they work as expected, then copy them into the app.  If you aren't familiar with CouchDB
+and Futon, the web based admin tool, check out the [Tour](http://guide.couchdb.org/draft/tour.html)
+chapter in the CouchDB Guide.  For this tutorial, I'm just going to show the view functions so
+we can concentrate on the app code:
+
+```javascript
+// books by author map function
+function(doc) {
+  if (doc.author) {
+    emit(doc.author, null);
+  }
+}
+
+// books by publication year map function
+function(doc) {
+  if (doc.published && doc.published.length > 0) {
+    emit(doc.published[0], null);
+  }
+}
+```
+
+Our map functions are emitting the document value that we want to sort by as the key
+and `null` as the value since we will be using the entire source document to populate
+the objects in our collection.
+
+Views are stored in TouchDB in a [design document](http://guide.couchdb.org/draft/design.html),
+which is just a normal database document with a special name.  There are many ways that we
+could add a design document containing our view functions to the local TouchDB database, and
+in this tutorial I'm going to share a method for loading documents that works well during the
+design and development phases of an app.  First, we are going to create a JSON document in
+[CouchDB bulk document format](http://wiki.apache.org/couchdb/HTTP_Bulk_Document_API) which
+contains our design doc and put it in a new directory named `app/assets/schema`.  Here's that
+doc:
+
+```javascript
+{
+  "docs": [
+    {
+       "_id": "_design/books",
+       "language": "javascript",
+       "views": {
+           "by_author": {
+               "map": "function(doc) {\n  if (doc.author) {\n    emit(doc.author, null);\n  }\n}"
+           },
+           "by_published": {
+               "map": "function(doc) {\n  if (doc.published && doc.published.length > 0) {\n    emit(doc.published[0], null);\n  }\n}"
+           }
+       }
+    }
+  ]  
+}
+```
+
+Next, we're going to add code to `app/alloy.js` which loads all documents in the `schema`
+directory into TouchDB.  To avoid loading the same doc each time we launch the app, we're
+also going to create a document in the database named `schema` which will keep track of
+the documents that have already been loaded.  The `schema` doc will have a single field
+named `applied` that holds the MD5 checksums of the files that have been loaded.  Using
+the checksum of the file contents allows us to update the schema docs during development.
+Any change will result in the document being reloaded into TouchDB the next time the
+app is launched.  See [alloy.js](https://github.com/pegli/ti_touchdb/blob/master/samples/TouchBooksAlloy/app/alloy.js)
+for the document loader implementation.
+
+Book List Model
+---------------
+
+Now that we've created the views for our model and collection objects, let's create the
+Alloy model files.  Run `alloy generate model Book titouchdb`, which will create a new
+file named `app/models/Book.js`.  Edit that file and update the configuration to match
+the following:
+
+```javascript
+config: {
+  adapter: {
+    type: "titouchdb",
+    dbname: "books", // no Alloy.CFG here?
+    collection_name: "book",
+    views: ["by_author", "by_published"],
+    view_options: {
+      prefetch: true
+    }
+  }
+},		
+```
+
+Here's what each of these configuration options means:
+
+* **type** (required) the persistence adapter name, must be `titouchdb`
+* **dbname** (required) the name of the TouchDB database where this model is stored.  I would
+have expected to be able to use Alloy.CFG.book_db_name, but it didn't work.  Sad.
+* **views** (required) the names of the views in the TouchDB database that will correspond
+to Collections
+* **view_options** (optional) any options that we want to use when we access the view.  In
+this case, we are passing `prefetch: true` to instruct TouchDB to return the full source
+document with each view row.
+
+Next, we need to tell Backbone how to map a row consisting of a key, value, and optional document
+into a Model object.  Edit the `extendCollection` function as follows:
+
+```javascript
+  extendCollection: function(Collection) {
+    _.extend(Collection.prototype, {
+      map_row: function(Model, row) {
+        return new Model(row.document.properties);
+      }
+    });
+    return Collection;
+  }
+```
+
+The `map_row` function simply takes the source document object from the provided view row and
+uses it to create a new instance of the type that is passed in the `Model` parameter, which will
+be a model type appropriate to the collection.
+
+That about wraps up the TouchDB-specific part of the tutorial!  From now on, we'll be working
+with the Backbone model objects just like you would if you were using one of the built-in
+persistence adapters.
+
+Populating the Book List
+------------------------
+
+Open `app/controllers/book_list.js` and add the following code to create the books Collection
+and populate the table view:
+
+```javascript
+var books = Alloy.createCollection("Book");
+books.on('fetch', function(e) {
+  $.tableView.refresh(books);
+});
+
+$.tableView.refresh = function(collection) {
+  var data = [];
+  collection.each(function(book) {
+    var row = Ti.UI.createTableViewRow({
+      title: book.get('title')
+    });
+    data.push(row);
+  });
+  this.setData(data);
+};
+
+function loadBookList(e) {
+  books.fetch();
+}
+
+function changeGrouping(e) {
+  if (OS_ANDROID) {
+    if (e.source.id === 'authorSwitch') {
+      $.publishedSwitch.value = !e.source.value;
+    }
+    else if (e.source.id === 'publishedSwitch') {
+      $.authorSwitch.value = !e.source.value;
+    }
+  }
+}
+```
