@@ -39,4 +39,6 @@ Here's how to load up the module and get a database object:
     var db = server.databaseNamed('books');
     db.ensureCreated();
 
-See the [API documentation](/pegli/ti_touchdb/blob/master/mobile/ios/documentation/index.md), [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ) and [TouchBooks sample](/pegli/ti_touchdb/tree/master/samples/TouchBooks) for more information.
+See the [API documentation](/pegli/ti_touchdb/blob/master/mobile/ios/documentation/index.md), [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ) and [TouchBooks sample](/pegli/ti_touchdb/tree/master/samples/TouchBooks) for more information.  I'm in the process of writing
+a tutorial on [TiTouchDB and Alloy](https://github.com/pegli/ti_touchdb/wiki/Alloy-and-TouchDB-Tutorial)
+which contains a lot of useful information for integrating TouchDB with the [Alloy framework](https://github.com/appcelerator/alloy).
