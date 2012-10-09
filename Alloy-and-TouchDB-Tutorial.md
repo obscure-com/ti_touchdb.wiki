@@ -91,21 +91,61 @@ generated files to create the book list screen, starting with the view file.  Op
 <Alloy>
   <Window id="main" platform="ios">
     <NavigationGroup id="nav">
-      <Window class="booklist" title="Books" onOpen="loadBookList">
-        <View id="header">
-          <TabbedBar onClick="changeGrouping">
-            <Labels>
-              <Label>Author</Label>
-              <Label>Published</Label>
-            </Labels>
-          </TabbedBar>
-        </View>
-        <TableView id="tableView"/>
-      </Window>
+      <Require src="book_list"/>
     </NavigationGroup>
   </Window>
-  <Window id="main" class="booklist" title="Books" platform="android" onOpen="loadBookList">
-    <View id="header">
+  <Require id="main" src="book_list" platform="android"/>
+</Alloy>
+```
+
+In this view, we create a root window with a navigation controller for iOS, which itself contains the
+book list window.  For Android, we simply import the book list window.  By adding the `platform`
+attributes to the respective XML elements, we are instructing the Alloy build process to include
+the correct markup on the platform being built.
+
+Open the `app/styles/index.tss` file and replace the contents with the following styles:
+
+```css
+"#main": {
+  backgroundColor: 'white',
+  fullscreen: true
+}
+```
+
+Edit `app/controllers/index.js` and replace the contents with the following code:
+
+```javascript
+if (OS_IOS) {
+  $.main.open();
+}
+else if (OS_ANDROID) {
+  $.main.getView().open();
+}
+
+```
+
+Ok, why did we have to add that `getView()` call for Android?  Whenever you use `<Require/>`
+in an Alloy view file, the resulting object is the controller class, not the view class, so
+you have to get the controller's view and open it.  For iOS, the `<Require/>` is inside a
+NavigationGroup object, and it appears in this case that Alloy knows how to handle a required
+view inside another view.  My advice is to just go with the flow on this one.
+
+Next, we need to build the `book_list` view that we required in the `index` view.  Run
+`alloy generate view book_list` from the command line to create the XML and style files.
+Open `app/view/book_list.xml` and replace the contents with the following:
+
+```xml
+<Alloy>
+  <Window class="booklist" title="Books" onOpen="loadBookList">
+    <View id="header" platform="ios">
+      <TabbedBar onClick="changeGrouping">
+        <Labels>
+          <Label>Author</Label>
+          <Label>Published</Label>
+        </Labels>
+      </TabbedBar>
+    </View>
+    <View id="header" platform="android">
       <Switch id="authorSwitch" titleOn="Author" titleOff="Author" onClick="changeGrouping"/>
       <Switch id="publishedSwitch" titleOn="Published" titleOff="Published" onClick="changeGrouping"/>
     </View>
@@ -114,23 +154,20 @@ generated files to create the book list screen, starting with the view file.  Op
 </Alloy>
 ```
 
-In this view file, we declare two different root windows: one for iOS that has a navigation controller
-and a plain window for Android.  The Alloy build process will automatically select the correct window
-to use based on the platform being built and will ignore the other one.  In each window, we define a
+In this window, we define a 
 header view to hold the table grouping controls and the table view itself (we don't use the `headerView`
-property of TableView due to [this bug](http://jira.appcelerator.org/browse/TIMOB-11232)).
+property of TableView due to [this bug](http://jira.appcelerator.org/browse/TIMOB-11232)).  Once again,
+we're using the `platform` attribute to show a tabbed bar for iOS and a list of switches for Android.
+Notice that both switches on Android and the tabbed bar are calling the `changeGrouping()` function
+in our controller, however, so a single function will handle both UI types. 
 
 There are a few styles that we need to apply to the view in order to get everything laid out the way
 we want.  Open `app/styles/index.tss` and replace the contents with the following styles:
 
 ```css
-"#main": {
-  backgroundColor: 'white',
-  fullscreen: true
-},
-
 ".booklist": {
-  layout: 'vertical'
+  layout: 'vertical',
+  backgroundColor: 'white'
 },
 
 "#header": {
@@ -164,9 +201,9 @@ we want.  Open `app/styles/index.tss` and replace the contents with the followin
 }
 ```
 
-Now that we have a view, let's edit the associated controller and add code to open up the window and
-handle the events we declared in the view.  Open `app/controller/index.js` and replace the
-contents with the following code:
+Now that we have the book list window defined and styled, let's create a controller and implement
+the two event handler functions from the view XML.  Create a file named `app/controller/index.js`
+and add the following code:
 
 ```javascript
 function loadBookList(e) {
@@ -176,25 +213,10 @@ function loadBookList(e) {
 function changeGrouping(e) {
   // TODO 
 }
-
-Ti.App.addEventListener('books:show_book', function(e) {
-  
-});
-
-Ti.App.addEventListener('books:edit_book', function(e) {
-  
-}); 
-
-Ti.App.addEventListener('books:create_book', function(e) {
-  
-}); 
-
-$.main.open();
 ```
 
 Right now, there isn't much to look at.  Once we have defined our models, we can implement
-`loadBookList()` and `changeGrouping()`.  The event handlers will be implemented when we
-create the UI for viewing and editing a book. This is enough code to build and run the app,
+`loadBookList()` and `changeGrouping()`.  This is enough code to build and run the app,
 however; in a Terminal window, cd to the project directory  and run `alloy run` (iOS)
 or `alloy run . android` (Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator (see [TIMOB-10072](http://jira.appcelerator.org/browse/TIMOB-10072) for a workaround if the emulator won't run).
 Here's what you should see:
@@ -301,7 +323,7 @@ the following:
 config: {
   adapter: {
     type: "titouchdb",
-    dbname: this.Alloy.CFG.books_db_name,
+    dbname: "books", // no Alloy.CFG here?
     collection_name: "book",
     views: ["by_author", "by_published"],
     view_options: {
@@ -314,8 +336,8 @@ config: {
 Here's what each of these configuration options means:
 
 * **type** (required) the persistence adapter name, must be `titouchdb`
-* **dbname** (required) the name of the TouchDB database where this model is stored.  See,
-we used Alloy.CFG again!  We're so smart...
+* **dbname** (required) the name of the TouchDB database where this model is stored.  I would
+have expected to be able to use Alloy.CFG.book_db_name, but it didn't work.  Sad.
 * **views** (required) the names of the views in the TouchDB database that will correspond
 to Collections
 * **view_options** (optional) any options that we want to use when we access the view.  In
@@ -347,7 +369,7 @@ persistence adapters.
 Populating the Book List
 ------------------------
 
-Open `app/controllers/index.js` and add the following code to create the books Collection
+Open `app/controllers/book_list.js` and add the following code to create the books Collection
 and populate the table view:
 
 ```javascript
@@ -369,5 +391,16 @@ $.tableView.refresh = function(collection) {
 
 function loadBookList(e) {
   books.fetch();
+}
+
+function changeGrouping(e) {
+  if (OS_ANDROID) {
+    if (e.source.id === 'authorSwitch') {
+      $.publishedSwitch.value = !e.source.value;
+    }
+    else if (e.source.id === 'publishedSwitch') {
+      $.authorSwitch.value = !e.source.value;
+    }
+  }
 }
 ```
