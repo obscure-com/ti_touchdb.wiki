@@ -483,4 +483,15 @@ $.tableView.refresh = function(collection) {
 
 Run the app again to see sections:
 
-![iOS Step 2](images/image2_ios.png)  ![Android Step 2](images/image2_android.png)
+![iOS Step 2](images/image2_ios.png)
+![Android Step 2](images/image2_android.png)
+
+Replicating to a CouchDB Server
+-------------------------------
+
+_coming soon!_
+
+Book Details
+------------
+
+_coming soon!_
