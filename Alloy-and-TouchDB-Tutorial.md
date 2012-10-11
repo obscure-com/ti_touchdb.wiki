@@ -273,47 +273,22 @@ Our map functions are emitting the document value that we want to sort by as the
 and `null` as the value since we will be using the entire source document to populate
 the objects in our collection.
 
-Views are stored in TouchDB in a [design document](http://guide.couchdb.org/draft/design.html),
-which is just a normal database document with a special name.  There are many ways that we
-could add a design document containing our view functions to the local TouchDB database, and
-in this tutorial I'm going to share a method for loading documents that works well during the
-design and development phases of an app.  First, we are going to create a JSON document in
-[CouchDB bulk document format](http://wiki.apache.org/couchdb/HTTP_Bulk_Document_API) which
-contains our design doc and put it in a new directory named `app/assets/schema`.  Here's that
-doc:
+Views are defined in TouchDB by registering map and reduce functions with a design
+document.  We are going to modify `app/alloy.js` so the two views defined above are
+registered when the app launches:
 
 ```javascript
-{
-  "docs": [
-    {
-       "_id": "_design/books",
-       "language": "javascript",
-       "views": {
-           "by_author": {
-               "map": "function(doc) {\n  if (doc.author) {\n    emit(doc.author, null);\n  }\n}"
-           },
-           "by_published": {
-               "map": "function(doc) {\n  if (doc.published && doc.published.length > 0) {\n    emit(doc.published[0], null);\n  }\n}"
-           }
-       }
-    }
-  ]  
-}
+var ddoc = db.designDocumentWithName('books');
+ddoc.defineView('by_author', 'function(doc) { if (doc.author) { emit(doc.author, null); } }');
+ddoc.defineView('by_published', 'function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }');
+ddoc.saveChanges();
 ```
 
-Next, we're going to add code to `app/alloy.js` which loads all documents in the `schema`
-directory into TouchDB.  To avoid loading the same doc each time we launch the app, we're
-also going to create a document in the database named `schema` which will keep track of
-the documents that have already been loaded.  The `schema` doc will have a single field
-named `applied` that holds the MD5 checksums of the files that have been loaded.  Using
-the checksum of the file contents allows us to update the schema docs during development.
-Any change will result in the document being reloaded into TouchDB the next time the
-app is launched.  See [alloy.js](https://github.com/pegli/ti_touchdb/blob/master/samples/TouchBooksAlloy/app/alloy.js)
-for the document loader implementation.
-
-If you want to pre-populate your TouchDB database with book documents, you can add a
-JSON file like [this one](https://github.com/pegli/ti_touchdb/blob/master/samples/TouchBooksAlloy/app/assets/schema/sample_data.json)
-to the `schema` directory.
+I've removed the newlines from the JavaScript source for readability.  This code
+creates or fetches the design document named "books", registers the two runtime
+views with that design document, and saves the updated design document.  The runtime
+views aren't persistent, but saving the document instructs TouchDB to apply the views
+to any existing data documents.
 
 Book List Model
 ---------------
@@ -486,10 +461,16 @@ Run the app again to see sections:
 ![iOS Step 2](images/image2_ios.png)
 ![Android Step 2](images/image2_android.png)
 
-Replicating to a CouchDB Server
+Replicating with a CouchDB Server
 -------------------------------
 
-_coming soon!_
+So far you probably haven't seen anything that particularly distinguishes TouchDB persistence
+from the built in SQL or properties persistence.  That all changes in this section, in which
+we will add to the app bidirectional syncing to a CouchDB server.
+
+First, we need a CouchDB server that can be accessed from the Internet.  I suggest heading
+over to [IrisCouch](http://www.iriscouch.com) and signing up for a free server instance.  
+You 
 
 Book Details
 ------------
