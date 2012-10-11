@@ -2,7 +2,8 @@ TouchBooksAlloy Tutorial
 ========================
 
 The TouchBooksAlloy sample app shows how easy it is to build a cross-platform, sync-enabled
-application with Alloy and TiTouchDB.
+application with Alloy and TiTouchDB.  The full source code for this tutorial can be found
+in the `samples` directory [here](https://github.com/pegli/ti_touchdb/tree/master/samples/TouchBooksAlloy).
 
 Database Design
 ---------------
