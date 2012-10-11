@@ -477,10 +477,7 @@ $.tableView.refresh = function(collection) {
 };
 ```
 
-Run the app again to see sections:
-
-![iOS Step 2](images/image2_ios.png)
-![Android Step 2](images/image2_android.png)
+Now we're at the point where we need some data.  Let's grab some from the cloud...
 
 Replicating with a CouchDB Server
 -------------------------------
@@ -584,6 +581,9 @@ instances.
 
 These sites will help you choose the type of replication (continuous vs. one-shot, pull and
 push) will work best for your application.
+
+![iOS Step 2](images/image2_ios.png)
+![Android Step 2](images/image2_android.png)
 
 Book Details
 ------------
