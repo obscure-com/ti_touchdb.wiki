@@ -13,10 +13,11 @@ of what such a document would look like:
 
 ```javascript
 {
-   "isbn": "9780596155896",
+   "_id": "978-1449379681",
    "title": "CouchDB: The Definitive Guide",
    "author": "J. Chris Anderson",
-   "published": [2010,9]
+   "published": [2010,9],
+   "modelname": "book"
 }
 ```
 
@@ -25,7 +26,9 @@ that a book only has one author -- but it will do for the tutorial.  One item to
 published date is expressed as an array containing the year, month, and day of publication.  JSON
 doesn't have an intrinsic type of dates and most often I would recommend storing seconds since the
 epoch for date values.  Many books do not provide full publication dates, however, so by using the
-array format we can store the parts of the date that we have and ignore the ones we don't.
+array format we can store the parts of the date that we have and ignore the ones we don't.  It is
+also worth mentioning that we will be using the ISBN number of the book as its unique identifier
+(the `_id` field).
 
 Project Setup
 -------------
@@ -466,11 +469,97 @@ Replicating with a CouchDB Server
 
 So far you probably haven't seen anything that particularly distinguishes TouchDB persistence
 from the built in SQL or properties persistence.  That all changes in this section, in which
-we will add to the app bidirectional syncing to a CouchDB server.
+we will add code to enable syncing documents from a CouchDB server.
 
-First, we need a CouchDB server that can be accessed from the Internet.  I suggest heading
-over to [IrisCouch](http://www.iriscouch.com) and signing up for a free server instance.  
-You 
+First, we need a CouchDB server that can be accessed from the Internet.  Check out the
+[list of hosting providers](http://wiki.apache.org/couchdb/Professional_Services) on the
+CouchDB wiki for the latest information about where you can sign up for a hosted CouchDB instance.
+For this tutorial, I created a new [IrisCouch](http://www.iriscouch.com) server instance
+named `touchbooks.iriscouch.com`.  Open [Futon](http://guide.couchdb.org/draft/tour.html#welcome),
+the built-in CouchDB admin tool, by going to the `/_utils` URI on your server, e.g.
+`http://touchbooks.iriscouch.com/_utils`, log in, and create a new database named
+"touchbooksalloy".
+
+Next, we're going to add the code to the `app/alloy.js` file which sets up continuous
+replication from the server to the app.  We will be adding replication from the app to
+the server later on in the tutorial when we have support for creating new books in the
+app.  Edit `app/alloy.js` and add the following code:
+
+```javascript
+var pull = db.replicationFromDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
+pull.continuous = true;
+pull.addEventListener('progress', function(e) {
+  if (e.completed > this.completed || 0) {
+    Ti.App.fireEvent('books:update_from_server');
+    this.completed = e.completed;
+  }
+});
+pull.restart();
+```
+
+Add the remote CouchDB server URL to `app/config.json`:
+
+```javascript
+"global": {
+  "books_db_name": "books",
+  "remote_couchdb_server": "http://touchbooks.iriscouch.com/touchbooksalloy"
+}, 
+```
+
+**IMPORTANT**: use *your own* server hostname and database name, *not mine*!  I periodically
+mess with my test database, so your app will behave strangely if you're replicating with
+the above URL instead of your own, private db.
+
+The replication progress listener fires an app event when the number of completed replications
+increases.  Add the following code to `app/controllers/book_list.js` to listen for that
+event and reload the list of books:
+
+```javascript
+Ti.App.addEventListener('books:update_from_server', function(e) {
+  loadBookList();
+});
+```
+
+Run the app and arrange your desktop so you can see the simulator window and your browser window
+with the Futon site open.  In Futon, click on "Overview", then "touchbooksalloy" to view the documents
+in that database.  Add a new document with the following data:
+
+```javascript
+{
+   "_id": "978-1449379681",
+   "title": "CouchDB: The Definitive Guide",
+   "author": "J. Chris Anderson",
+   "published": [2010,9],
+   "modelname": "book"
+}
+```
+
+![Futon create doc](images/futon_newdoc.png)
+
+Click on the "Save Document" link at the top of the Futon page and watch the simulator.  You
+should see the new book appear within a few seconds:
+
+![App new doc](images/app_newdoc.png)
+
+Pick up a couple of books from your real world bookshelf and add them to the database as
+book documents using Futon.  Remember to use the ISBN number as the value of the "_id"
+attribute -- this will be important later when we sync multiple devices to the same
+server database.  Once you have a couple of documents in the server, try modifying the
+title of a document and deleting a document using Futon.  All of your additions, changes,
+and deletions will be replicated to the app.
+
+Replication is a huge topic, so I suggest the following reading:
+
+* "CouchDB: The Definitive Guide" has a [chapter covering replication](http://guide.couchdb.org/draft/replication.html)
+* The TouchDB wiki [chapter](https://github.com/couchbaselabs/TouchDB-iOS/wiki/Guide%3A-Replication)
+on replication describes how the underlying TouchDB library handles replicating with
+CouchDB servers.
+* The [TiTouchDB documentation](https://github.com/pegli/ti_touchdb/blob/master/mobile/noarch/documentation/index.md)
+lists the functions that you call to manage replications and the options for replication
+instances.
+
+These sites will help you choose the type of replication (continuous vs. one-shot, pull and
+push) will work best for your application.
 
 Book Details
 ------------
