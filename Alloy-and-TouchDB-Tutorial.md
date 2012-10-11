@@ -33,14 +33,31 @@ also worth mentioning that we will be using the ISBN number of the book as its u
 Project Setup
 -------------
 
-**TODO** Elaborate on these steps
+Follow the instructions on the [Alloy project site](https://github.com/appcelerator/alloy#installation)
+to install Alloy, create a new app, and apply the Alloy structure to your new app.  Once you have
+your app set up, build and run in the iOS simulator using `alloy run` or in the Android emulator
+using `alloy run . android` to ensure that your environment is working.
 
-1. Create a new Titanium Mobile Project in Studio using the Default Project template for ios and android.
-2. Open a terminal window, cd to the project directory, and run "alloy new ."
-3. Copy the titouchdb zip files to the project directory
-4. "alloy run" to unpack all of the modules.
-5. Edit tiapp.xml and add the titouchdb module.
-6. mkdir app/lib/alloy/sync and place the `titouchdb.js` file from alloy-ti_touchdb in that directory.
+In addition to the general Alloy setup, we will need to install the TiTouchDB modules for iOS and
+Android and the alloy-ti_touchdb persistence adapter so Alloy can use TouchDB as a backing database.
+Open the [downloads page](https://github.com/pegli/ti_touchdb/downloads) of this project and get
+the latest version of the module ZIP files appropriate to your platform.  Place these files in the
+base directory of your project (the same directory as your `app` and `Resources` folders); they will
+be unpacked automatically the next time the project is built.  Edit `tiapp.xml` and add the following
+lines to the `<modules/>` section:
+
+```xml
+<module platform="iphone" version="0.5">com.obscure.titouchdb</module>
+<module platform="android" version="0.5">com.obscure.titouchdb</module>
+```
+
+(use the version number from the name of the ZIP files you downloaded).
+
+To install the persistence adapter, download `titouchdb.js` from the [adapter project](https://github.com/pegli/alloy-ti_touchdb)
+and place it in `app/lib/alloy/sync/titouchdb.js`.
+
+App Design
+----------
 
 The app will have three screens:
 
@@ -471,6 +488,11 @@ So far you probably haven't seen anything that particularly distinguishes TouchD
 from the built in SQL or properties persistence.  That all changes in this section, in which
 we will add code to enable syncing documents from a CouchDB server.
 
+*Android note*: as of October 2012, the [TouchDB-Android](https://github.com/couchbaselabs/TouchDB-Android)
+implementation was a bit behind the iOS implementation, feature-wise, and did not yet support
+continuous replication.  The code in this tutorial works, but you will only see updates when
+you restart the application.
+
 First, we need a CouchDB server that can be accessed from the Internet.  Check out the
 [list of hosting providers](http://wiki.apache.org/couchdb/Professional_Services) on the
 CouchDB wiki for the latest information about where you can sign up for a hosted CouchDB instance.
@@ -546,7 +568,8 @@ book documents using Futon.  Remember to use the ISBN number as the value of the
 attribute -- this will be important later when we sync multiple devices to the same
 server database.  Once you have a couple of documents in the server, try modifying the
 title of a document and deleting a document using Futon.  All of your additions, changes,
-and deletions will be replicated to the app.
+and deletions will be replicated to the app (if you're on iOS; Android users see the
+disclaimer above).  
 
 Replication is a huge topic, so I suggest the following reading:
 
