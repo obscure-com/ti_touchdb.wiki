@@ -223,7 +223,7 @@ we want.  Open `app/styles/book_list.tss` and replace the contents with the foll
 ```
 
 Now that we have the book list window defined and styled, let's create a controller and implement
-the two event handler functions from the view XML.  Create a file named `app/controller/index.js`
+the two event handler functions from the view XML.  Create a file named `app/controller/book_list.js`
 and add the following code:
 
 ```javascript
