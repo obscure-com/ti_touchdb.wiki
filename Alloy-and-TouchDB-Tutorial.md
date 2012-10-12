@@ -60,11 +60,11 @@ and place it in `app/lib/alloy/sync/titouchdb.js`.
 App Design
 ----------
 
-The app will have three screens:
+The app will have three windows:
 
 * a list of books which can be grouped by author or title.
-* a screen for entering a new book
-* a screen for editing an existing book
+* a window for entering a new book
+* a window for editing an existing book
 
 App Initialization
 ------------------
@@ -97,15 +97,15 @@ Later on in this tutorial, we're going add some code to `app/alloy.js` which wil
 the [views](http://guide.couchdb.org/draft/views.html) that we will be using to fetch data.  For now,
 let's get started on some UI.
 
-Book List Screen
+Book List Window
 ----------------
 
-The Book List is the first screen that the user will see when the app starts.  It will consist of a
+The Book List is the first window that the user will see when the app starts.  It will consist of a
 sectioned table view listing all of the books in the database and a table header containing a control
 to switch between two grouping and sorting methods, author and by publication year.
 
-Alloy has already created a placeholder screen in the app named "index".  We're going to edit the 
-generated files to create the book list screen, starting with the view file.  Open the file named
+Alloy has already created a placeholder view in the app named "index".  We're going to edit the 
+generated files to create the book list window, starting with the view file.  Open the file named
 `app/views/index.xml` in Titanium Studio and replace the generated contents with the following markup:
 
 ```xml
@@ -242,13 +242,13 @@ however; in a Terminal window, cd to the project directory  and run `alloy run` 
 or `alloy run . android` (Android).  If you are testing on Android, open a new Terminal window and run `titanium emulator --platform=android` in the project directory to start the emulator (see [TIMOB-10072](http://jira.appcelerator.org/browse/TIMOB-10072) for a workaround if the emulator won't run).
 Here's what you should see:
 
-![iOS book list screen](images/image1_ios.png) ![Android book list screen](images/image1_android.png)
+![iOS book list window](images/image1_ios.png) ![Android book list window](images/image1_android.png)
 
 Book List View Functions
 ------------------------
 
 We're going to head back into database-land now and set up the Alloy models which will provide the data
-for the book list screen.  If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
+for the book list window.  If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
 on the Alloy web site for an introduction to using the persistence objects.
 Alloy ships with persistence adapters to store objects to a properties file, SQLite, or HTML5 LocalStorage.
 The [TouchDB persistence adapter](https://github.com/pegli/alloy-ti_touchdb) that we installed 
@@ -264,7 +264,7 @@ which consist of a key,
 a value, and (optionally) the source document used to generate the row.  When a view is queried,
 the rows are returned in the [lexicographic order](http://wiki.apache.org/couchdb/View_collation)
 of their keys.  Views are automatically updated as source documents are added, modified, and
-removed.  For the book list screen, we are going to create two views that correspond to
+removed.  For the book list window, we are going to create two views that correspond to
 the two sorting options we built into the UI: sort by author and sort by publication year.
 I find that the easiest way to write view functions is to prototype
 them in CouchDB running on my Mac (download from the [CouchDB site](http://couchdb.apache.org/)) to
@@ -587,4 +587,127 @@ push) will work best for your application.
 Book Details
 ------------
 
-_coming soon!_
+Moving right along, we are next going to add a window to the app for editing existing book
+objects.  Create a new view by running `alloy generate view edit_book`.  This will create
+`app/views/edit_book.xml` and `app/views/edit_book.tss`.  Edit the XML file and replace the
+contents with the following markup:
+
+```xml
+<Alloy>
+	<Window id="win">
+	  <ScrollView>
+  		<Label class="label">ISBN</Label>
+  		<Label class="value" id="isbn"/>
+      <Label class="label">Title</Label>
+      <TextField class="value" id="title"/>
+      <Label class="label">Author</Label>
+      <TextField class="value" id="author"/>
+      <Label class="label">Published</Label>
+      <Picker id="published"/>
+    </ScrollView>
+	</Window>
+</Alloy>
+```
+
+Edit `app/styles/edit_book.tss` and replace the contents with the following styles:
+
+```css
+"Window": {
+  backgroundColor: "white",
+  fullscreen: true,
+},
+
+"ScrollView": {
+  layout: "vertical"
+},
+
+"TextField": {
+  height: Ti.UI.SIZE,
+  borderStyle: Ti.UI.INPUT_BORDERSTYLE_ROUNDED
+},
+
+"Label": {
+  height: Ti.UI.SIZE
+},
+
+".label": {
+  left: "2%",
+  right: "2%",
+  top: "10dp",
+  textAlign: 'left',
+  font: {
+    fontWeight: "bold"
+  }
+},
+
+".value": {
+  left: "2%",
+  right: "2%",
+  top: "6dp",
+},
+
+"#published": {
+  top: "6dp",
+  type: Ti.UI.PICKER_TYPE_DATE  
+}
+```
+
+Create the controller source file `app/controllers/edit_book.js` and add the following code:
+
+```javascript
+var book = Alloy.createModel('Book');
+book.on('fetch', function(obj) {
+  $.isbn.text = book.id;
+  $.title.value = book.get('title');
+  $.author.value = book.get('author');
+
+  var published = book.get('published') || [];
+  var publishedDate = new Date(
+    published.length > 0 ? published[0] : 1970,
+    (published.length > 1 ? published[1] : 1) - 1,
+    published.length > 2 ? published[2] : 1);
+  $.published.value = publishedDate;
+});
+
+exports.set_book_id = function(id) {
+  book.id = id;
+  book.fetch();
+};
+```
+
+Now let's add an event handler to the book list table view rows that fires an app event
+to open the edit book window:
+
+```javascript
+var row = Ti.UI.createTableViewRow({
+  book_id: book.id,
+  title: book.get('title')
+});
+row.addEventListener('click', function(e) {
+  Ti.App.fireEvent('books:edit_book', {
+    book_id: e.source.book_id
+  });
+});
+section.add(row);
+```
+
+Why are we passing the book identifier instead of the entire book object?  While I was initially
+developing this code, I found that `Ti.App.fireEvent()` stripped functions from the object
+before it was delivered to the event listeners.  This means that calls to `save()` and `fetch()`
+would not be possible without recreating the object in the book list window anyway.
+
+Finally, edit `app/controllers/index.js` and add the following code to open the
+edit book window in response to the app event:
+
+```javascript
+Ti.App.addEventListener('books:edit_book', function(e) {
+  var editBookController = Alloy.createController("edit_book");
+  editBookController.set_book_id(e.book_id);
+  if (OS_IOS) {
+    $.nav.open(editBookController.getView());
+  }
+  else if (OS_ANDROID) {
+    editBookController.getView().open();
+  }
+});
+```
