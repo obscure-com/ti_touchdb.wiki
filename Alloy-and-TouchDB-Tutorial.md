@@ -499,7 +499,7 @@ the built-in CouchDB admin tool, by going to the `/_utils` URI on your server, e
 `http://touchbooks.iriscouch.com/_utils`, log in, and create a new database named
 "touchbooksalloy".
 
-Next, we're going to add the code to the `app/alloy.js` file which sets up continuous
+Next, we're going to add code to the `app/alloy.js` file which sets up continuous
 replication from the server to the app.  We will be adding replication from the app to
 the server later on in the tutorial when we have support for creating new books in the
 app.  Edit `app/alloy.js` and add the following code:
