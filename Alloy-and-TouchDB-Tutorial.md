@@ -183,7 +183,7 @@ Notice that both switches on Android and the tabbed bar are calling the `changeG
 in our controller, however, so a single function will handle both UI types. 
 
 There are a few styles that we need to apply to the view in order to get everything laid out the way
-we want.  Open `app/styles/index.tss` and replace the contents with the following styles:
+we want.  Open `app/styles/book_list.tss` and replace the contents with the following styles:
 
 ```css
 ".booklist": {
