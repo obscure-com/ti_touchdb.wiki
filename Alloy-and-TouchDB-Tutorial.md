@@ -248,10 +248,9 @@ Book List View Functions
 ------------------------
 
 We're going to head back into database-land now and set up the Alloy models which will provide the data
-for the book list screen.  Alloy includes the [Backbone](http://backbonejs.org) persistence
-framework and ships with adapters to store to a properties file, SQLite, or HTML5 LocalStorage.
-If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
+for the book list screen.  If you haven't done so already, take a look at "[Working with Models and Collections](https://github.com/appcelerator/alloy#working-with-models--collections)"
 on the Alloy web site for an introduction to using the persistence objects.
+Alloy ships with persistence adapters to store objects to a properties file, SQLite, or HTML5 LocalStorage.
 The [TouchDB persistence adapter](https://github.com/pegli/alloy-ti_touchdb) that we installed 
 during the project setup gives us the additional ability to store objects in a local TouchDB
 database.  This adapter maps a Model object in Alloy to a document in TouchDB and a Collection
@@ -305,8 +304,7 @@ ddoc.defineView('by_published', 'function(doc) { if (doc.published && doc.publis
 ddoc.saveChanges();
 ```
 
-I've removed the newlines from the JavaScript source for readability.  This code
-creates or fetches the design document named "books", registers the two runtime
+This code creates or fetches the design document named "books", registers the two runtime
 views with that design document, and saves the updated design document.  The runtime
 views aren't persistent, but saving the document instructs TouchDB to apply the views
 to any existing data documents.
@@ -324,7 +322,7 @@ config: {
   adapter: {
     type: "titouchdb",
     dbname: "books", // no Alloy.CFG here?
-    collection_name: "book",
+    collection_name: "books",
     views: ["by_author", "by_published"],
     view_options: {
       prefetch: true
@@ -338,6 +336,8 @@ Here's what each of these configuration options means:
 * **type** (required) the persistence adapter name, must be `titouchdb`
 * **dbname** (required) the name of the TouchDB database where this model is stored.  I would
 have expected to be able to use Alloy.CFG.book_db_name, but it didn't work.  Sad.
+* **collectionName** (required) the name of the design document that contains the views
+that are used to create Collections.
 * **views** (required) the names of the views in the TouchDB database that will correspond
 to Collections
 * **view_options** (optional) any options that we want to use when we access the view.  In
@@ -400,11 +400,10 @@ function changeGrouping(e) {
 ```
 
 In this file, we are creating the collection of book model objects by calling
-`Alloy.createCollection(...)`.  The collection starts off empty; we need to call the `fetch()`
+`Alloy.createCollection()`.  The collection starts off empty; we need to call the `fetch()`
 method to request that Backbone fetch the collection objects.  This call is asynchronous, so
 we set up an event listener on the collection that runs when the `fetch` event is received.  This
-listener calls a method that populates the table view's rows.  If you pre-populated your database
-as described above, you can run the app now and see a list of titles ordered by author.
+listener calls a method that populates the table view's rows.
 
 Now let's implement the `changeGrouping()` function so we can switch between the two views:
 
@@ -440,9 +439,9 @@ function changeGrouping(e) {
 
 Leaving aside the code that deals with the platform-specific controls and switch states, the main
 point of this function is to change the value of `currentView` and call `loadBookList()` to re-fetch
-the collection and trigger an update of the table rows.  Run this code and click on the tabbed bar
-or switches to see the ordering change.  We still haven't implemented the table view sections yet,
-so let's do that in the `refresh()` method:
+the collection and trigger an update of the table rows.
+
+We still haven't implemented the table view sections yet, so let's do that in the `refresh()` method:
 
 ```javascript
 $.tableView.refresh = function(collection) {
