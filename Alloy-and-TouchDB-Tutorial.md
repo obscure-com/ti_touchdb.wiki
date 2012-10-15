@@ -478,8 +478,8 @@ $.tableView.refresh = function(collection) {
 
 Now we're at the point where we need some data.  Let's grab some from the cloud...
 
-Replicating with a CouchDB Server
--------------------------------
+Pulling Changes From a CouchDB Server
+-------------------------------------
 
 So far you probably haven't seen anything that particularly distinguishes TouchDB persistence
 from the built in SQL or properties persistence.  That all changes in this section, in which
@@ -501,7 +501,7 @@ the built-in CouchDB admin tool, by going to the `/_utils` URI on your server, e
 
 Next, we're going to add code to the `app/alloy.js` file which sets up continuous
 replication from the server to the app.  We will be adding replication from the app to
-the server later on in the tutorial when we have support for creating new books in the
+the server later on in the tutorial when we have support for editing books in the
 app.  Edit `app/alloy.js` and add the following code:
 
 ```javascript
@@ -588,9 +588,9 @@ Book Details
 ------------
 
 Moving right along, we are next going to add a window to the app for editing existing book
-objects.  Create a new view by running `alloy generate view edit_book`.  This will create
-`app/views/edit_book.xml` and `app/views/edit_book.tss`.  Edit the XML file and replace the
-contents with the following markup:
+objects.  Create a new view by running `alloy generate controller edit_book`.  This will create
+`app/views/edit_book.xml`, `app/views/edit_book.tss`, and `app/controllers/edit_book.js`.
+Edit the XML file and replace the contents with the following markup:
 
 ```xml
 <Alloy>
@@ -673,7 +673,7 @@ Edit `app/styles/edit_book.tss` and replace the contents with the following styl
 }
 ```
 
-Create the controller source file `app/controllers/edit_book.js` and add the following code:
+Edit `app/controllers/edit_book.js` and add the following code:
 
 ```javascript
 
@@ -766,3 +766,17 @@ Ti.App.addEventListener('books:edit_book', function(e) {
   }
 });
 ```
+
+Run the app and touch one of the table rows on the book list page to see the edit book window:
+
+![iOS edit book](images/image3_ios.png) ![Android edit book](images/image3_android.png)
+
+Change the books title, author, or publication date and touch the "save" button, then use the
+back button to return to the book list window.  You should see your changes reflected in the
+book list table view.
+
+
+Pushing Changes To a CouchDB Server
+-------------------------------------
+
+*coming soon*
