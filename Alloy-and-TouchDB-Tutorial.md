@@ -594,24 +594,25 @@ contents with the following markup:
 
 ```xml
 <Alloy>
-	<Window id="win">
-	  <ScrollView>
-  		<Label class="label">ISBN</Label>
-  		<Label class="value" id="isbn"/>
+  <Window id="win">
+    <ScrollView>
+      <Label class="label">ISBN</Label>
+      <Label class="value" id="isbn"/>
       <Label class="label">Title</Label>
       <TextField class="value" id="title"/>
       <Label class="label">Author</Label>
       <TextField class="value" id="author"/>
       <Label class="label">Published</Label>
       <Picker id="published"/>
+      <Button id="save" onClick="saveChanges">Save</Button>
     </ScrollView>
-	</Window>
+  </Window>
 </Alloy>
 ```
 
 Edit `app/styles/edit_book.tss` and replace the contents with the following styles:
 
-```css
+```javascript
 "Window": {
   backgroundColor: "white",
   fullscreen: true,
@@ -649,31 +650,82 @@ Edit `app/styles/edit_book.tss` and replace the contents with the following styl
 "#published": {
   top: "6dp",
   type: Ti.UI.PICKER_TYPE_DATE  
+},
+
+"#save": {
+  left: "2%",
+  right: "2%",
+  top: "6dp",
+  height: "32dp",
+  color: 'white',
+  borderRadius: 8,
+  font: {
+    fontWeight: "bold"
+  }
+},
+
+"#save[platform=ios]": {
+  style: Ti.UI.iPhone.SystemButtonStyle.PLAIN,
+  backgroundGradient: {
+    type: 'linear',
+    colors:[{color:'#0f0',position:0.0},{color:'#0c0',position:0.50},{color:'#090',position:1.0}]
+  },
 }
 ```
 
 Create the controller source file `app/controllers/edit_book.js` and add the following code:
 
 ```javascript
+
 var book = Alloy.createModel('Book');
+
 book.on('fetch', function(obj) {
   $.isbn.text = book.id;
   $.title.value = book.get('title');
   $.author.value = book.get('author');
 
-  var published = book.get('published') || [];
-  var publishedDate = new Date(
-    published.length > 0 ? published[0] : 1970,
-    (published.length > 1 ? published[1] : 1) - 1,
-    published.length > 2 ? published[2] : 1);
+  var published = book.get('published') || [1970];
+  var publishedDate = new Date();
+  publishedDate.setFullYear(published.length > 0 ? published[0] : 1970);
+  publishedDate.setMonth(published.length > 1 ? published[1] - 1 : 0);
+  publishedDate.setDate(published.length > 2 ? published[2] : 1);
   $.published.value = publishedDate;
+});
+
+book.on('update', function() {
+  Ti.App.fireEvent('books:book_changed', { book_id: book.id });
+});
+
+book.on('create', function() {
+  Ti.App.fireEvent('books:book_changed', { book_id: book.id });
 });
 
 exports.set_book_id = function(id) {
   book.id = id;
   book.fetch();
 };
+
+function saveChanges(e) {
+  book.set('title', $.title.value);
+  book.set('author', $.author.value);
+  book.set('published', [$.published.value.getFullYear(), $.published.value.getMonth() + 1, $.published.value.getDate()]);
+  book.save();
+}
 ```
+
+We are firing an app event named `books:book_changed` after a book object is created or updated.
+The book list controller will reload the table view when it receives this event.  Add the following
+code to `book_list.js`:
+
+```javascript
+Ti.App.addEventListener('books:book_changed', function(e) {
+  loadBookList();
+});
+```
+
+It is a little inefficient to reload the entire table when only one item has changed.  We can't simply
+update the labels in the existing row in the table view when we receive the change event, however,
+because the new values of the book fields might affect ordering and sectioning.
 
 Now let's add an event handler to the book list table view rows that fires an app event
 to open the edit book window:
@@ -693,11 +745,14 @@ section.add(row);
 
 Why are we passing the book identifier instead of the entire book object?  While I was initially
 developing this code, I found that `Ti.App.fireEvent()` stripped functions from the object
-before it was delivered to the event listeners.  This means that calls to `save()` and `fetch()`
-would not be possible without recreating the object in the book list window anyway.
+before it was delivered to the event listeners.  This behavior turned my nice Model object into a
+plain dictionary of keys and values.  I had to re-fetch the model in order to get the `save()`
+function, so it made sense to just pass the object ID.  In a non-trivial app, I'd probably use
+[postal.js](https://github.com/ifandelse/postal.js) for message passing, which passes full objects
+between publisher and subscriber objects.
 
-Finally, edit `app/controllers/index.js` and add the following code to open the
-edit book window in response to the app event:
+The last part of the edit window is adding the following code to `app/controllers/index.js`,
+which opens the edit book window in response to the `books:edit_book` app event:
 
 ```javascript
 Ti.App.addEventListener('books:edit_book', function(e) {
