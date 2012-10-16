@@ -5,6 +5,10 @@ The TouchBooksAlloy sample app shows how easy it is to build a cross-platform, s
 application with Alloy and TiTouchDB.  The full source code for this tutorial can be found
 in the `samples` directory [here](https://github.com/pegli/ti_touchdb/tree/master/samples/TouchBooksAlloy).
 
+This tutorial is suitable for intermediate-level Titanium developers and assumes that you
+can build an app and deploy it to a device for testing.  Some demonstrations of the app do
+require a device, but all of the code can be run on the iOS simulator or Android emulator.
+
 Database Design
 ---------------
 
@@ -508,7 +512,7 @@ app.  Edit `app/alloy.js` and add the following code:
 var pull = db.replicationFromDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
 pull.continuous = true;
 pull.addEventListener('progress', function(e) {
-  if (e.completed > this.completed || 0) {
+  if (e.completed >= (this.completed || 0)) {
     Ti.App.fireEvent('books:update_from_server');
     this.completed = e.completed;
   }
@@ -696,10 +700,6 @@ book.on('update', function() {
   Ti.App.fireEvent('books:book_changed', { book_id: book.id });
 });
 
-book.on('create', function() {
-  Ti.App.fireEvent('books:book_changed', { book_id: book.id });
-});
-
 exports.set_book_id = function(id) {
   book.id = id;
   book.fetch();
@@ -775,8 +775,43 @@ Change the books title, author, or publication date and touch the "save" button,
 back button to return to the book list window.  You should see your changes reflected in the
 book list table view.
 
-
 Pushing Changes To a CouchDB Server
 -------------------------------------
+
+Syncing our local database changes back to the CouchDB server using push replication is even easier
+than the pull replication we set up in the earlier section.  Add the following code to
+`app/alloy.js`:
+
+```javascript
+var push = db.replicationToDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
+push.continuous = true;
+push.restart();
+```
+
+Push replications also have `progress` events, but we don't need to update the app when the server
+is updated so we aren't listening for them.  Run this code and make a change to a book document in
+the app, then load that document in Futon to see your changes.  Even cooler: make changes to a book
+in the iOS simulator and watch those changes appear in the Android emulator a few seconds later!
+
+One of the compelling features of TouchDB is that the local database is always accessible regardless
+of network connectivity.  Changes that are made when the network is not available will be sent
+to the server once network connectivity is restored.  Let's try this out to see how it works.
+
+1. Install the TouchBooksAlloy app to your iOS device.
+1. Launch the app and get one or more book documents synced from your CouchDB server.
+1. Open the Settings app and place your device in Airplane Mode.
+1. Go back to TouchBooksAlloy and make one or more changes to existing documents.
+1. Open Futon on your CouchDB server and verify that the modifications have not been made on the server.
+1. Force-quit the TouchBooksAlloy app and relaunch to confirm that the local modifications are persistent.
+1. Turn off Airplane Mode and go back to the TouchBooksAlloy app.  After a few moments, verify that
+your local changes were replicated to the server.
+
+Resolving Conflicting Changes
+-----------------------------
+
+*coming soon*
+
+New Book Window
+---------------
 
 *coming soon*
