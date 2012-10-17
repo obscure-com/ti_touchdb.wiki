@@ -12,9 +12,8 @@ require a device, but all of the code can be run on the iOS simulator or Android
 Contents
 --------
 
-* <a href="#database_design">Database Design</a>
-* <a href="#project_setup">Project Setup</a>
 * <a href="#app_design">App Design</a>
+* <a href="#project_setup">Project Setup</a>
 * <a href="#app_initialization">App Initialization</a>
 * <a href="#book_list_window">Book List Window</a>
 * <a href="#book_list_view_functions">Book List View Functions</a>
@@ -26,13 +25,16 @@ Contents
 * <a href="#resolving_conflicts">Resolving Conflicting Changes</a>
 * <a href="#adding_new_books">Adding New Books</a>
 
-<a id="database_design"/>
-Database Design
----------------
+<a id="app_design"/>
+App Design
+----------
 
-In this tutorial, we will be building a mobile app that stores information about books, so it
-seems fairly straightforward that our database will contain "book" documents.  Here's an example
-of what such a document would look like:
+In this tutorial, we will be building a mobile app that stores a list of books and synchronizes
+the book list among multiple devices.  The app has two windows: one containing a table view with
+a list of books grouped by author or publication date, and another that allows the user to create
+a new book entry or edit an existing entry.  Each entry will be stored in TouchDB as a JSON document.
+Documents in TouchDB are schemaless; it is up to us to determine and enforce the structure of
+what we are storing.  Here's how we're defining a "book" document for this tutorial:
 
 ```javascript
 {
@@ -46,12 +48,16 @@ of what such a document would look like:
 
 This is obviously a simplification of the metadata about a book -- for example, the structure implies
 that a book only has one author -- but it will do for the tutorial.  One item to note is that the
-published date is expressed as an array containing the year, month, and day of publication.  JSON
-doesn't have an intrinsic type of dates and most often I would recommend storing seconds since the
-epoch for date values.  Many books do not provide full publication dates, however, so by using the
-array format we can store the parts of the date that we have and ignore the ones we don't.  It is
+"published" property is expressed as an array containing the year, month, and day of publication.  JSON
+doesn't have an intrinsic type of dates, and most of the time I would recommend storing dates in
+UNIX timestamp format (the number of seconds since the epoch).  Timestamps are easy to convert to
+JavaScript `Date` objects and are not relative to any time zone like a calendar date and time.
+In our app, however, we are more interested in the calendar than the exact time because most
+books provide publication dates like "2010" or "November 1997".  By using an array, 
+we can store the parts of the date that we have and ignore the ones we don't.  It is
 also worth mentioning that we will be using the ISBN number of the book as its unique identifier
-(the `_id` field).
+(the `_id` field).  This will be important later when we start synchronizing data from multiple
+devices and resolving conflicting edits.
 
 <a id="project_setup"/>
 Project Setup
@@ -79,16 +85,6 @@ lines to the `<modules/>` section:
 
 To install the persistence adapter, download `titouchdb.js` from the [adapter project](https://github.com/pegli/alloy-ti_touchdb)
 and place it in `app/lib/alloy/sync/titouchdb.js`.
-
-<a id="app_design"/>
-App Design
-----------
-
-The app will have three windows:
-
-* a list of books which can be grouped by author or title.
-* a window for entering a new book
-* a window for editing an existing book
 
 <a id="app_initialization"/>
 App Initialization
