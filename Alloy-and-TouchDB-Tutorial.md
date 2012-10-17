@@ -161,7 +161,7 @@ Open `app/view/book_list.xml` and replace the contents with the following:
 
 ```xml
 <Alloy>
-  <Window class="booklist" title="Books" onOpen="loadBookList">
+  <Window id="win" class="booklist" title="Books" onOpen="loadBookList">
     <View id="header" platform="ios">
       <TabbedBar index="0" onClick="changeGrouping">
         <Labels>
@@ -200,6 +200,10 @@ we want.  Open `app/styles/book_list.tss` and replace the contents with the foll
   backgroundColor: 'white',
 },
 
+"#header[platform=android]": {
+  layout: "horizontal"
+},
+
 "TableView": {
   height: Ti.UI.Fill
 },
@@ -212,17 +216,8 @@ we want.  Open `app/styles/book_list.tss` and replace the contents with the foll
 },
 
 "Switch[platform=android]": {
+  left: '10dp',
   style: Ti.UI.Android.SWITCH_STYLE_TOGGLEBUTTON
-},
-
-"#authorSwitch": {
-  left: '10%',
-  width: '35%',
-},
-
-"#publishedSwitch": {
-  right: '10%',
-  width: '35%',
 }
 ```
 
@@ -601,13 +596,13 @@ Edit the XML file and replace the contents with the following markup:
   <Window id="win">
     <ScrollView>
       <Label class="label">ISBN</Label>
-      <Label class="value" id="isbn"/>
+      <TextField class="value" id="isbn"/>
       <Label class="label">Title</Label>
       <TextField class="value" id="title"/>
       <Label class="label">Author</Label>
       <TextField class="value" id="author"/>
       <Label class="label">Published</Label>
-      <Picker id="published"/>
+      <Picker id="published" onChange="changePublished"/>
       <Button id="save" onClick="saveChanges">Save</Button>
     </ScrollView>
   </Window>
@@ -684,11 +679,11 @@ Edit `app/controllers/edit_book.js` and add the following code:
 var book = Alloy.createModel('Book');
 
 book.on('fetch', function(obj) {
-  $.isbn.text = book.id;
+  $.isbn.value = book.id;
   $.title.value = book.get('title');
   $.author.value = book.get('author');
 
-  var published = book.get('published') || [1970];
+  var published = book.get('published') || [];
   var publishedDate = new Date();
   publishedDate.setFullYear(published.length > 0 ? published[0] : 1970);
   publishedDate.setMonth(published.length > 1 ? published[1] - 1 : 0);
@@ -698,17 +693,24 @@ book.on('fetch', function(obj) {
 
 book.on('update', function() {
   Ti.App.fireEvent('books:book_changed', { book_id: book.id });
+  alert(String.format('updated "%s"', book.get('title')));
 });
 
 exports.set_book_id = function(id) {
   book.id = id;
+  $.isbn.touchEnabled = false;
+  $.isbn.borderStyle = Ti.UI.INPUT_BORDERSTYLE_NONE;
   book.fetch();
 };
 
+function changePublished(e) {
+  book.set('published', [e.value.getFullYear(), e.value.getMonth() + 1, e.value.getDate()]);
+}
+
 function saveChanges(e) {
+  book.id = $.isbn.value;
   book.set('title', $.title.value);
   book.set('author', $.author.value);
-  book.set('published', [$.published.value.getFullYear(), $.published.value.getMonth() + 1, $.published.value.getDate()]);
   book.save();
 }
 ```
@@ -757,7 +759,9 @@ which opens the edit book window in response to the `books:edit_book` app event:
 ```javascript
 Ti.App.addEventListener('books:edit_book', function(e) {
   var editBookController = Alloy.createController("edit_book");
-  editBookController.set_book_id(e.book_id);
+  if (e.book_id) {
+    editBookController.set_book_id(e.book_id);
+  }
   if (OS_IOS) {
     $.nav.open(editBookController.getView());
   }
@@ -814,4 +818,30 @@ Resolving Conflicting Changes
 New Book Window
 ---------------
 
-*coming soon*
+We use the edit book window to create a new book as well.  On Android, we will put the "add" button
+in the header of the book list window.  Edit `app/views/book_list.xml` and insert the following 
+markup after `publishedSwitch`:
+
+```xml
+<Button id="addButton" onClick="addBook">Add</Button>
+```
+
+For iOS, we will put a system "add" button in the navigation header.  Edit `app/controllers/book_list.js`
+and add the following code:
+
+```javascript
+function addBook(e) {
+  Ti.App.fireEvent('books:edit_book');
+}
+
+if (OS_IOS) {
+  var addButton = Ti.UI.createButton({
+    systemButton: Ti.UI.iPhone.SystemButton.ADD
+  });
+  addButton.addEventListener('click', addBook);
+  $.win.rightNavButton = addButton;
+}
+```
+
+Both the Android and iOS buttons call `addBook()`, which simply triggers the edit event without
+providing a book ID.
