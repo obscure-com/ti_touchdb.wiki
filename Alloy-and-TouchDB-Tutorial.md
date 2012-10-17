@@ -874,3 +874,18 @@ if (OS_IOS) {
 
 Both the Android and iOS buttons call `addBook()`, which simply triggers the edit event without
 providing a book ID.
+
+Stuff That Wasn't Covered
+-------------------------
+
+* **Attachments**: every document can contain opaque (non-indexable) attachments.  For this demo,
+it would be interesting to add a cover image to each book document as an attachment.
+* **Web-based apps**: The CouchDB server can host web applications as well as documents, which makes
+it relatively easy to provide your users with a web interface to their data.  Tools for building
+CouchDB-based application include [couchapp](http://couchapp.org/page/index) and
+[Kanso](http://kan.so/).
+* **Peer-to-peer**: TouchDB includes an HTTP listener that implements the Couch REST interface.
+That listener (when it becomes part of TiTouchDB) could be used for peer-to-peer replication when
+a central server cannot be reached.  [Jan Lehnhardt](http://jan.prima.de/) is particularly fond
+of this idea, and when you listen to his [talk](http://vimeo.com/7310793) on the subject you will
+understand why.
