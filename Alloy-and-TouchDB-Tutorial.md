@@ -9,6 +9,24 @@ This tutorial is suitable for intermediate-level Titanium developers and assumes
 can build an app and deploy it to a device for testing.  Some demonstrations of the app do
 require a device, but all of the code can be run on the iOS simulator or Android emulator.
 
+Contents
+--------
+
+* <a href="#database_design">Database Design</a>
+* <a href="#project_setup">Project Setup</a>
+* <a href="#app_design">App Design</a>
+* <a href="#app_initialization">App Initialization</a>
+* <a href="#book_list_window">Book List Window</a>
+* <a href="#book_list_view_functions">Book List View Functions</a>
+* <a href="#book_list_model">Book List Model</a>
+* <a href="#populating_the_book_list">Populating the Book List</a>
+* <a href="#pulling_changes">Pulling Changes From a CouchDB Server</a>
+* <a href="#book_details_window">Book Details Window</a>
+* <a href="#pushing_changes">Pushing Changes To a CouchDB Server</a>
+* <a href="#resolving_conflicts">Resolving Conflicting Changes</a>
+* <a href="#adding_new_books">Adding New Books</a>
+
+<a id="database_design"/>
 Database Design
 ---------------
 
@@ -35,6 +53,7 @@ array format we can store the parts of the date that we have and ignore the ones
 also worth mentioning that we will be using the ISBN number of the book as its unique identifier
 (the `_id` field).
 
+<a id="project_setup"/>
 Project Setup
 -------------
 
@@ -61,6 +80,7 @@ lines to the `<modules/>` section:
 To install the persistence adapter, download `titouchdb.js` from the [adapter project](https://github.com/pegli/alloy-ti_touchdb)
 and place it in `app/lib/alloy/sync/titouchdb.js`.
 
+<a id="app_design"/>
 App Design
 ----------
 
@@ -70,6 +90,7 @@ The app will have three windows:
 * a window for entering a new book
 * a window for editing an existing book
 
+<a id="app_initialization"/>
 App Initialization
 ------------------
 
@@ -101,6 +122,7 @@ Later on in this tutorial, we're going add some code to `app/alloy.js` which wil
 the [views](http://guide.couchdb.org/draft/views.html) that we will be using to fetch data.  For now,
 let's get started on some UI.
 
+<a id="book_list_window"/>
 Book List Window
 ----------------
 
@@ -243,6 +265,7 @@ Here's what you should see:
 
 ![iOS book list window](images/image1_ios.png) ![Android book list window](images/image1_android.png)
 
+<a id="book_list_view_functions"/>
 Book List View Functions
 ------------------------
 
@@ -308,6 +331,7 @@ views with that design document, and saves the updated design document.  The run
 views aren't persistent, but saving the document instructs TouchDB to apply the views
 to any existing data documents.
 
+<a id="book_list_model"/>
 Book List Model
 ---------------
 
@@ -365,6 +389,7 @@ That about wraps up the TouchDB-specific part of the tutorial!  From now on, we'
 with the Backbone model objects just like you would if you were using one of the built-in
 persistence adapters.
 
+<a id="populating_the_book_list"/>
 Populating the Book List
 ------------------------
 
@@ -477,6 +502,7 @@ $.tableView.refresh = function(collection) {
 
 Now we're at the point where we need some data.  Let's grab some from the cloud...
 
+<a id="pulling_changes"/>
 Pulling Changes From a CouchDB Server
 -------------------------------------
 
@@ -583,8 +609,9 @@ push) will work best for your application.
 ![iOS Step 2](images/image2_ios.png)
 ![Android Step 2](images/image2_android.png)
 
-Book Details
-------------
+<a id="book_details_window"/>
+Book Details Window
+-------------------
 
 Moving right along, we are next going to add a window to the app for editing existing book
 objects.  Create a new view by running `alloy generate controller edit_book`.  This will create
@@ -782,6 +809,7 @@ Change the books title, author, or publication date and touch the "save" button,
 back button to return to the book list window.  You should see your changes reflected in the
 book list table view.
 
+<a id="pushing_changes"/>
 Pushing Changes To a CouchDB Server
 -------------------------------------
 
@@ -813,13 +841,15 @@ to the server once network connectivity is restored.  Let's try this out to see 
 1. Turn off Airplane Mode and go back to the TouchBooksAlloy app.  After a few moments, verify that
 your local changes were replicated to the server.
 
+<a id="resolving_conflicts"/>
 Resolving Conflicting Changes
 -----------------------------
 
 *coming soon*
 
-New Book Window
----------------
+<a id="adding_new_books"/>
+Adding New Books
+----------------
 
 We use the edit book window to create a new book as well.  On Android, we will put the "add" button
 in the header of the book list window.  Edit `app/views/book_list.xml` and insert the following 
