@@ -484,11 +484,6 @@ So far you probably haven't seen anything that particularly distinguishes TouchD
 from the built in SQL or properties persistence.  That all changes in this section, in which
 we will add code to enable syncing documents from a CouchDB server.
 
-*Android note*: as of October 2012, the [TouchDB-Android](https://github.com/couchbaselabs/TouchDB-Android)
-implementation was a bit behind the iOS implementation, feature-wise, and did not yet support
-continuous replication.  The code in this tutorial works, but you will only see updates when
-you restart the application.
-
 First, we need a CouchDB server that can be accessed from the Internet.  Check out the
 [list of hosting providers](http://wiki.apache.org/couchdb/Professional_Services) on the
 CouchDB wiki for the latest information about where you can sign up for a hosted CouchDB instance.
@@ -507,13 +502,18 @@ app.  Edit `app/alloy.js` and add the following code:
 var pull = db.replicationFromDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
 pull.continuous = true;
 pull.addEventListener('progress', function(e) {
-  if (e.completed >= (this.completed || 0)) {
+  if (e.completed > (this.completed || 0)) {
     Ti.App.fireEvent('books:update_from_server');
     this.completed = e.completed;
   }
 });
 pull.restart();
 ```
+
+*Android note*: as of October 2012, the `completed` property of the update event doesn't
+increment as expected in [TouchDB-Android](https://github.com/couchbaselabs/TouchDB-Android),
+preventing the app event from firing in the above code.  The workaround is to refresh the
+book list by changing the grouping.
 
 Add the remote CouchDB server URL to `app/config.json`:
 
