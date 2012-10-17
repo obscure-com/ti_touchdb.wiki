@@ -655,8 +655,10 @@ Edit `app/styles/edit_book.tss` and replace the contents with the following styl
   left: "2%",
   right: "2%",
   top: "6dp",
+  bottom: "20dp",
   height: "32dp",
   color: 'white',
+  backgroundColor: '#0c0',
   borderRadius: 8,
   font: {
     fontWeight: "bold"
@@ -700,6 +702,7 @@ exports.set_book_id = function(id) {
   book.id = id;
   $.isbn.touchEnabled = false;
   $.isbn.borderStyle = Ti.UI.INPUT_BORDERSTYLE_NONE;
+  $.isbn.blur();
   book.fetch();
 };
 
