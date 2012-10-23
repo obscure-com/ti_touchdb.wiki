@@ -370,16 +370,25 @@ into a Model object.  Edit the `extendCollection` function as follows:
   extendCollection: function(Collection) {
     _.extend(Collection.prototype, {
       map_row: function(Model, row) {
-        return new Model(row.document.properties);
+      	var result = new Model(row.document.properties); 
+      	var attnames = row.document.currentRevision.attachmentNames;
+        if (attnames && attnames.length > 0) {
+          result.set('cover', row.document.currentRevision.attachmentNamed(attnames[0]).body);
+        }
+        return result;
       }
     });
     return Collection;
   }
 ```
 
-The `map_row` function simply takes the source document object from the provided view row and
+The `map_row` function takes the source document object from the provided view row and
 uses it to create a new instance of the type that is passed in the `Model` parameter, which will
-be a model type appropriate to the collection.
+be a model type appropriate to the collection.  In addition, if there is at least one attachment,
+it will add the binary body of the attachment to the model under the name `cover`.  In a non-trivial
+app, you would probably want to fetch each attachment and test its content type to make sure
+you have an image, or use a naming convention for attachment images so you can fetch the cover
+image directly by name.
 
 That about wraps up the TouchDB-specific part of the tutorial!  From now on, we'll be working
 with the Backbone model objects just like you would if you were using one of the built-in
@@ -461,7 +470,71 @@ Leaving aside the code that deals with the platform-specific controls and switch
 point of this function is to change the value of `currentView` and call `loadBookList()` to re-fetch
 the collection and trigger an update of the table rows.
 
-We still haven't implemented the table view sections yet, so let's do that in the `refresh()` method:
+These rows are kind of boring, though.  Let's create a new view for a custom table row that shows
+the title of the book and a cover image, if any.  Run `alloy generate controller book_list_row` and
+edit `views/book_list_row.xml`, replacing the contents with this markup:
+
+```xml
+<Alloy>
+  <TableViewRow id="tableViewRow" className="bookListRow">
+    <ImageView id="cover"/>
+    <Label id="title"/>
+  </TableViewRow>
+</Alloy>
+```
+
+Replace the styles for this view in `styles/book_list_row.tss` with the following:
+
+```javascript
+"TableViewRow": {
+  height: Ti.UI.SIZE,
+},
+
+"#cover": {
+  top: "8dp",
+  left: "8dp",
+  bottom: "8dp",
+  width: '48dp',
+  height: Ti.UI.SIZE
+},
+
+"#title": {
+  top: "8dp",
+  left: "64dp",
+  bottom: "8dp",
+  right: "8dp",
+  textAlign: "left",
+  width: Ti.UI.SIZE,
+  height: Ti.UI.SIZE,
+  font: {
+    fontSize: "18dp",
+    fontWeight: "bold"
+  }
+}
+```
+
+The controller file, `controllers/book_list_row.js`, should contain the following JavaScript:
+
+```javascript
+var book = arguments && arguments[0] || {};
+
+$.title.text = book.get('title');
+
+var cover = book.get('cover') || '/images/text_page.png'; 
+$.cover.image = cover;
+
+$.tableViewRow.addEventListener('click', function(e) {
+  Ti.App.fireEvent('books:edit_book', {
+	  book_id: book.id
+  });
+});
+```
+
+Recall that we added the `cover` property of the Book object in the collection mapping and that it
+is a blob of image data if present.
+
+We haven't implemented the table view sections yet, so let's do that in the `refresh()` method
+of `controllers/book_list.js`:
 
 ```javascript
 $.tableView.refresh = function(collection) {
@@ -485,16 +558,17 @@ $.tableView.refresh = function(collection) {
       });
     }
     
-    var row = Ti.UI.createTableViewRow({
-      title: book.get('title')
-    });
-    section.add(row);
+    var row = Alloy.createController('book_list_row', book);
+    section.add(row.getView());
   });
   data.push(section); // last section
   
   this.setData(data);
 };
 ```
+
+Our table view row is now nicely encapsulated in its own Alloy files and even takes care of
+it's own click event.  
 
 Now we're at the point where we need some data.  Let's grab some from the cloud...
 
