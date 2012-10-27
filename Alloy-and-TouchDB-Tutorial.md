@@ -312,26 +312,15 @@ and `null` as the value since we will be using the entire source document to pop
 the objects in our collection.
 
 Views are defined in TouchDB by registering map and reduce functions with a design
-document.  We are going to modify `app/alloy.js` so the two views defined above are
-registered when the app launches:
-
-```javascript
-var ddoc = db.designDocumentWithName('books');
-ddoc.defineView('by_author', 'function(doc) { if (doc.author) { emit(doc.author, null); } }');
-ddoc.defineView('by_published', 'function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }');
-ddoc.saveChanges();
-```
-
-This code creates or fetches the design document named "books", registers the two runtime
-views with that design document, and saves the updated design document.  The runtime
-views aren't persistent, but saving the document instructs TouchDB to apply the views
-to any existing data documents.
+document.  Fortunately, you don't need to know how to do that, because the TiTouchDB
+persistence adapter takes care of registering views for your Collections, as we will see
+in the following section.
 
 <a id="book_list_model"/>
 Book List Model
 ---------------
 
-Now that we've created the views for our model and collection objects, let's create the
+Now that we know how to write our view functions that fetch collection data, let's create the
 Alloy model files.  Run `alloy generate model Book titouchdb`, which will create a new
 file named `app/models/Book.js`.  Edit that file and update the configuration to match
 the following:
@@ -342,7 +331,10 @@ config: {
     type: "titouchdb",
     dbname: "books", // no Alloy.CFG here?
     collection_name: "books",
-    views: ["by_author", "by_published"],
+    views: [
+        { name: "by_author", map: "function(doc) { if (doc.author) { emit(doc.author, null); } }" },
+        { name: "by_published", map: "function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }" }
+    ],
     view_options: {
       prefetch: true
     }
@@ -357,8 +349,11 @@ Here's what each of these configuration options means:
 have expected to be able to use Alloy.CFG.book_db_name, but it didn't work.  Sad.
 * **collectionName** (required) the name of the design document that contains the views
 that are used to create Collections.
-* **views** (required) the names of the views in the TouchDB database that will correspond
-to Collections
+* **views** (required) the definitions of the views in the TouchDB database that will correspond
+to Collections.  Each view definition is an object with the following properties:
+  * `name` the name of the view
+  * `map` the map function of the view
+  * `reduce` an optional reduce function for the view
 * **view_options** (optional) any options that we want to use when we access the view.  In
 this case, we are passing `prefetch: true` to instruct TouchDB to return the full source
 document with each view row.
