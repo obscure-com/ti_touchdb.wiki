@@ -10,3 +10,13 @@ The "SystemExit: 65" error means that your Titanium project ran into a problem w
 
 If you installed the module properly and still get this error, clean and rebuild your project.
 
+## Can I bundle a preloaded database with my app?
+
+Yes, this is supported by TouchDB, the library which is wrapped by this module.  The instructions
+for creating a predefined database for a native TouchDB project are here:
+
+https://github.com/couchbaselabs/TouchDB-iOS/wiki/Pre-Installing-Databases
+
+The idea is the same for Titanium projects -- you use the simulator to create TouchDB database files and include the prebuilt database files in the app's resources directory.  The first time the app launches, the prebuilt files are copied from the resources directory to the application support directory (on iOS) where they can be used by the module.
+
+_example coming soon_
