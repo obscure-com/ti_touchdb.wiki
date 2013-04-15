@@ -65,8 +65,8 @@ Project Setup
 
 Follow the instructions on the [Alloy project site](https://github.com/appcelerator/alloy#installation)
 to install Alloy, create a new app, and apply the Alloy structure to your new app.  Once you have
-your app set up, build and run in the iOS simulator using `alloy run` or in the Android emulator
-using `alloy run . android` to ensure that your environment is working.
+your app set up, build and run in the iOS simulator using `titanium build -p iphone` or in the Android
+emulator using `titanium build -p android` to ensure that your environment is working.
 
 In addition to the general Alloy setup, we will need to install the TiTouchDB modules for iOS and
 Android and the alloy-ti_touchdb persistence adapter so Alloy can use TouchDB as a backing database.
