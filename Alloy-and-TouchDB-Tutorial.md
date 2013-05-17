@@ -9,6 +9,8 @@ This tutorial is suitable for intermediate-level Titanium developers and assumes
 can build an app and deploy it to a device for testing.  Some demonstrations of the app do
 require a device, but all of the code can be run on the iOS simulator or Android emulator.
 
+*This tutorial has NOT been updated for version 0.9 of the module!*
+
 Contents
 --------
 
