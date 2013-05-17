@@ -31,4 +31,6 @@ The Android build uses a file named `build.properties` to determine the location
 
 The example above shows where the Android SDK and Google APIs will be if you used Homebrew to install them on an OSX system.
 
-To build the module, run `ant dist`.  The module will be located in the `dist` directory.
+1. Clone the source code using `git clone git@github.com:pegli/ti_touchdb.git`
+1. Cd to ti_touchdb and run `git submodule init` and `git submodule update`.
+1. Cd to `mobile/android` and run `ant dist`.  The module will be located in the `dist` directory.
