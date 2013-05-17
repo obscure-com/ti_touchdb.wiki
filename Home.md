@@ -1,4 +1,4 @@
-To learn more about TouchDB, the underlying implementation of this module, see the [TouchDB-iOS Wiki](https://github.com/couchbaselabs/TouchDB-iOS/wiki).  See the [Building](https://github.com/pegli/ti_touchdb/wiki/Building) page for information on how to build the module from source.
+To learn more about Couchbase Lite, the underlying implementation of this module, see the [Couchbase Lite Wiki](https://github.com/couchbase/couchbase-lite-ios/wiki).  See the [Building](https://github.com/pegli/ti_touchdb/wiki/Building) page for information on how to build the module from source.
 
 ## iOS Usage
 
@@ -18,7 +18,7 @@ module/iphone/templates/___PROJECTNAME___.xcodeproj/project.pbxproj
 Once you have the minimum SDK set, copy the module ZIP file to either the project root directory (the same directory as tiapp.xml) or your Titanium installation.  Build your project to expand the module archive.  Once that is done, you can edit `tiapp.xml` and add the module to the `modules` section:
 
     <modules>
-        <module version="0.4" platform="iphone">com.obscure.titouchdb</module>
+        <module version="0.9" platform="iphone">com.obscure.titouchdb</module>
     </modules>
 
 If you're using Titanium Studio, you can edit tiapp.xml and add the module from the fancy GUI.
@@ -28,16 +28,15 @@ If you're using Titanium Studio, you can edit tiapp.xml and add the module from 
 Copy the module ZIP file to either the project root directory (the same directory as tiapp.xml) or your Titanium installation.  Build your project to expand the module archive.  Edit `tiapp.xml` and add the module to the `modules` section:
 
     <modules>
-        <module version="0.4" platform="android">com.obscure.titouchdb</module>
+        <module version="0.9" platform="android">com.obscure.titouchdb</module>
     </modules>
 
 # Loading the module
 
 Here's how to load up the module and get a database object:
 
-    var server = require('com.obscure.titouchdb');
-    var db = server.databaseNamed('books');
-    db.ensureCreated();
+    var dbmgr = require('com.obscure.titouchdb').databaseManager;
+    var db = dbmgr.databaseNamed('books');
 
 See the [API documentation](/pegli/ti_touchdb/blob/master/mobile/ios/documentation/index.md), [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ) and [TouchBooks sample](/pegli/ti_touchdb/tree/master/samples/TouchBooks) for more information.  I'm in the process of writing
 a tutorial on [TiTouchDB and Alloy](https://github.com/pegli/ti_touchdb/wiki/Alloy-and-TouchDB-Tutorial)
