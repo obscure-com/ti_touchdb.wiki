@@ -16,6 +16,19 @@ If you aren't familiar with the Couchbase Lite data model, take a look at the ex
 provided by that project.  These docs will give you a more in-depth description of
 databases, documents, revisions, and the rest of the objects described in this API reference.
 
+## Table of Contents
+
+* [Module](#module)
+* [Database Manager](#databaseManager)
+* [Database](#database)
+* [Document](#document)
+* [Attachment](#attachment)
+* [View](#view)
+* [Query](#query)
+* [Query Enumerator](#query_enumerator)
+* [Query Row](#query_row)
+* [Replication](#replication)
+
 ## Accessing the Module
 
 To access this module from JavaScript, you would do the following:
