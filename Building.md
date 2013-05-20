@@ -33,4 +33,7 @@ The example above shows where the Android SDK and Google APIs will be if you use
 
 1. Clone the source code using `git clone git@github.com:pegli/ti_touchdb.git`
 1. Cd to ti_touchdb and run `git submodule init` and `git submodule update`.
-1. Cd to `mobile/android` and run `ant dist`.  The module will be located in the `dist` directory.
+1. Cd to `mobile/android/vendor/couchbase-lite-android/Couchbase-Lite-Android`.
+1. Run `android update project --path .` to generate the required `local.properties` file.
+1. Run `ant debug` to create the Couchbase Lite JAR.
+1. `cd ../../..` and run `ant dist`.  The module will be located in the `dist` directory.
