@@ -1,3 +1,8 @@
+* [API documentation](https://github.com/pegli/ti_touchdb/wiki/API)
+* [Building](https://github.com/pegli/ti_touchdb/wiki/Building)
+* [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ)
+* [Alloy and TouchDB Tutorial](https://github.com/pegli/ti_touchdb/wiki/Alloy-and-TouchDB-Tutorial)
+
 To learn more about Couchbase Lite, the underlying implementation of this module, see the [Couchbase Lite Wiki](https://github.com/couchbase/couchbase-lite-ios/wiki).  See the [Building](https://github.com/pegli/ti_touchdb/wiki/Building) page for information on how to build the module from source.
 
 ## iOS Usage
