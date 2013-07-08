@@ -23,6 +23,7 @@ databases, documents, revisions, and the rest of the objects described in this A
 * [Database](#database)
 * [Document](#document)
 * [Attachment](#attachment)
+* [Revision](#revision)
 * [View](#view)
 * [Query](#query)
 * [Query Enumerator](#query_enumerator)
