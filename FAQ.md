@@ -1,6 +1,6 @@
 ## How do I install the module?
 
-Download the latest module builds from the [Downloads section](https://github.com/pegli/ti_touchdb/downloads) of this Github project, then follow the instructions on the [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki.
+Download the latest module builds from the links in the [README.md](https://github.com/pegli/ti_touchdb#downloads) file, then follow the instructions on the [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki.
 
 ## Oh noes!  SystemExit: 65 when I try to build my project!
 
@@ -20,3 +20,11 @@ https://github.com/couchbaselabs/TouchDB-iOS/wiki/Pre-Installing-Databases
 The idea is the same for Titanium projects -- you use the simulator to create TouchDB database files and include the prebuilt database files in the app's resources directory.  The first time the app launches, the prebuilt files are copied from the resources directory to the application support directory (on iOS) where they can be used by the module.
 
 _example coming soon_
+
+## How to I provide authentication credentials when replicating to and from a CouchDB server?
+
+HTTP Basic authentication is supported by adding the username and password to the replication URL:
+
+    var pullReplication = db.pullFromURL('http://scott:tiger@myfunkycouchdb.iriscouch.com/music');
+
+For security reasons, you should use HTTPS for authenticated replication if you server supports it.
