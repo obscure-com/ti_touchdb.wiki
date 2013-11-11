@@ -79,8 +79,8 @@ be unpacked automatically the next time the project is built.  Edit `tiapp.xml` 
 lines to the `<modules/>` section:
 
 ```xml
-<module platform="iphone" version="0.5">com.obscure.titouchdb</module>
-<module platform="android" version="0.5">com.obscure.titouchdb</module>
+<module platform="iphone" version="0.5.1">com.obscure.titouchdb</module>
+<module platform="android" version="0.5.1">com.obscure.titouchdb</module>
 ```
 
 (use the version number from the name of the ZIP files you downloaded).
