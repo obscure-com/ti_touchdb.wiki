@@ -4,8 +4,8 @@ Remember that if you build the module from source, you must remove the build dir
 
 Requirements:
 
-* Xcode 4.2.x or later.
-* Titanium SDK 2.1.0 or later
+* Xcode 5.0.x or later.
+* Titanium SDK 3.0.0 or later
 
 1. Clone the source code using `git clone git@github.com:pegli/ti_touchdb.git`
 1. cd `mobile/ios` and edit `titanium.xcconfig`:
@@ -17,15 +17,15 @@ Requirements:
 
 Requirements:
 
-* Android SDK r16 or later
-* Android NDK r6 or later
-* Titanium SDK 2.0.1 or later
+* Android SDK r22 or later
+* Android NDK r8 or later
+* Titanium SDK 3.0.0 or later
 
 The Android build uses a file named `build.properties` to determine the location of the Titanium and Android SDKs.  Create this file in the `ti_touchdb/mobile/android` directory and set the following properties appropriately for your system:
 
-    titanium.platform=/Users/myusername/Library/Application Support/Titanium/mobilesdk/osx/1.8.2/android
-    android.platform=/usr/local/Cellar/android-sdk/r17/platforms/android-8
-    google.apis=/usr/local/Cellar/android-sdk/r17/add-ons/addon-google_apis-google_inc_-8
+    titanium.platform=/Users/myusername/Library/Application Support/Titanium/mobilesdk/osx/3.0.1/android
+    android.platform=/usr/local/Cellar/android-sdk/r22/platforms/android-8
+    google.apis=/usr/local/Cellar/android-sdk/r22/add-ons/addon-google_apis-google_inc_-8
 
 The example above shows where the Android SDK and Google APIs will be if you used Homebrew to install them on an OSX system.
 

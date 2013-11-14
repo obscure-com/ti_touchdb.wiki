@@ -1,6 +1,7 @@
 ## How do I install the module?
 
-Download the latest module builds from the [Downloads section](https://github.com/pegli/ti_touchdb/downloads) of this Github project, then follow the instructions on the [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki.
+The [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki contains download
+links and basic instructions for installing the module.
 
 ## Oh noes!  SystemExit: 65 when I try to build my project!
 

@@ -12,15 +12,13 @@ In this tutorial, we will be building a mobile app that stores information about
 seems fairly straightforward that our database will contain "book" documents.  Here's an example
 of what such a document would look like:
 
-```javascript
-{
-   "_id": "978-1449379681",
-   "title": "CouchDB: The Definitive Guide",
-   "author": "J. Chris Anderson",
-   "published": [2010,9],
-   "modelname": "book"
-}
-```
+    {
+       "_id": "978-1449379681",
+       "title": "CouchDB: The Definitive Guide",
+       "author": "J. Chris Anderson",
+       "published": [2010,9],
+       "modelname": "book"
+    }
 
 This is obviously a simplification of the metadata about a book -- for example, the structure implies
 that a book only has one author -- but it will do for the tutorial.  One item to note is that the
@@ -41,21 +39,18 @@ using `alloy run . android` to ensure that your environment is working.
 
 In addition to the general Alloy setup, we will need to install the TiTouchDB modules for iOS and
 Android and the alloy-ti_touchdb persistence adapter so Alloy can use TouchDB as a backing database.
-Open the [downloads page](https://github.com/pegli/ti_touchdb/downloads) of this project and get
+Open the [Home page](https://github.com/pegli/ti_touchdb/wiki/Home) of this wiki and get
 the latest version of the module ZIP files appropriate to your platform.  Place these files in the
 base directory of your project (the same directory as your `app` and `Resources` folders); they will
 be unpacked automatically the next time the project is built.  Edit `tiapp.xml` and add the following
 lines to the `<modules/>` section:
 
-```xml
-<module platform="iphone" version="0.5">com.obscure.titouchdb</module>
-<module platform="android" version="0.5">com.obscure.titouchdb</module>
-```
+    <module platform="iphone">com.obscure.titouchdb</module>
+    <module platform="android">com.obscure.titouchdb</module>
 
-(use the version number from the name of the ZIP files you downloaded).
+To install the persistence adapter, download and install the [persistence adapter](https://github.com/pegli/ti_touchdb/tree/master/mobile/noarch/alloy/sync)
+according to the instructions in that section of the project.
 
-To install the persistence adapter, download `titouchdb.js` from the [adapter project](https://github.com/pegli/alloy-ti_touchdb)
-and place it in `app/lib/alloy/sync/titouchdb.js`.
 
 App Design
 ----------
@@ -74,10 +69,9 @@ TouchDB database for storing books.  In alloy, the `app/alloy.js` file is used t
 initialization like this.  Create that file in Studio and add the following code:
 
 ```javascript
-var server = require('com.obscure.titouchdb'),
-    db = server.databaseNamed(Alloy.CFG.books_db_name);
-    
-db.ensureCreated();
+var titouchdb = require('com.obscure.titouchdb'),
+    manager = titouchdb.databaseManager,
+    db = manager.databaseNamed(Alloy.CFG.books_db_name);
 ```
 
 This code loads up the TiTouchDB module and makes sure that the database named "books" has been
