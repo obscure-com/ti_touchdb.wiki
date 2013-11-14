@@ -5,12 +5,38 @@ The TouchBooksAlloy sample app shows how easy it is to build a cross-platform, s
 application with Alloy and TiTouchDB.  The full source code for this tutorial can be found
 in the `samples` directory [here](https://github.com/pegli/ti_touchdb/tree/master/samples/TouchBooksAlloy).
 
-Database Design
----------------
+This tutorial is suitable for intermediate-level Titanium developers and assumes that you
+can build an app and deploy it to a device for testing.  Some demonstrations of the app do
+require a device, but all of the code can be run on the iOS simulator or Android emulator.
 
-In this tutorial, we will be building a mobile app that stores information about books, so it
-seems fairly straightforward that our database will contain "book" documents.  Here's an example
-of what such a document would look like:
+*This tutorial has NOT been updated for version 0.9 of the module!*
+
+Contents
+--------
+
+* <a href="#app_design">App Design</a>
+* <a href="#project_setup">Project Setup</a>
+* <a href="#app_initialization">App Initialization</a>
+* <a href="#book_list_window">Book List Window</a>
+* <a href="#book_list_view_functions">Book List View Functions</a>
+* <a href="#book_list_model">Book List Model</a>
+* <a href="#populating_the_book_list">Populating the Book List</a>
+* <a href="#pulling_changes">Pulling Changes From a CouchDB Server</a>
+* <a href="#book_details_window">Book Details Window</a>
+* <a href="#pushing_changes">Pushing Changes To a CouchDB Server</a>
+* <a href="#resolving_conflicts">Resolving Conflicting Changes</a>
+* <a href="#adding_new_books">Adding New Books</a>
+
+<a id="app_design"/>
+App Design
+----------
+
+In this tutorial, we will be building a mobile app that stores a list of books and synchronizes
+the book list among multiple devices.  The app has two windows: one containing a table view with
+a list of books grouped by author or publication date, and another that allows the user to create
+a new book entry or edit an existing entry.  Each entry will be stored in TouchDB as a JSON document.
+Documents in TouchDB are schemaless; it is up to us to determine and enforce the structure of
+what we are storing.  Here's how we're defining a "book" document for this tutorial:
 
     {
        "_id": "978-1449379681",
@@ -22,20 +48,25 @@ of what such a document would look like:
 
 This is obviously a simplification of the metadata about a book -- for example, the structure implies
 that a book only has one author -- but it will do for the tutorial.  One item to note is that the
-published date is expressed as an array containing the year, month, and day of publication.  JSON
-doesn't have an intrinsic type of dates and most often I would recommend storing seconds since the
-epoch for date values.  Many books do not provide full publication dates, however, so by using the
-array format we can store the parts of the date that we have and ignore the ones we don't.  It is
+"published" property is expressed as an array containing the year, month, and day of publication.  JSON
+doesn't have an intrinsic type of dates, and most of the time I would recommend storing dates in
+UNIX timestamp format (the number of seconds since the epoch).  Timestamps are easy to convert to
+JavaScript `Date` objects and are not relative to any time zone like a calendar date and time.
+In our app, however, we are more interested in the calendar than the exact time because most
+books provide publication dates like "2010" or "November 1997".  By using an array, 
+we can store the parts of the date that we have and ignore the ones we don't.  It is
 also worth mentioning that we will be using the ISBN number of the book as its unique identifier
-(the `_id` field).
+(the `_id` field).  This will be important later when we start synchronizing data from multiple
+devices and resolving conflicting edits.
 
+<a id="project_setup"/>
 Project Setup
 -------------
 
 Follow the instructions on the [Alloy project site](https://github.com/appcelerator/alloy#installation)
 to install Alloy, create a new app, and apply the Alloy structure to your new app.  Once you have
-your app set up, build and run in the iOS simulator using `alloy run` or in the Android emulator
-using `alloy run . android` to ensure that your environment is working.
+your app set up, build and run in the iOS simulator using `titanium build -p iphone` or in the Android
+emulator using `titanium build -p android` to ensure that your environment is working.
 
 In addition to the general Alloy setup, we will need to install the TiTouchDB modules for iOS and
 Android and the alloy-ti_touchdb persistence adapter so Alloy can use TouchDB as a backing database.
@@ -45,22 +76,16 @@ base directory of your project (the same directory as your `app` and `Resources`
 be unpacked automatically the next time the project is built.  Edit `tiapp.xml` and add the following
 lines to the `<modules/>` section:
 
-    <module platform="iphone">com.obscure.titouchdb</module>
-    <module platform="android">com.obscure.titouchdb</module>
+```xml
+<module platform="iphone">com.obscure.titouchdb</module>
+<module platform="android">com.obscure.titouchdb</module>
+```
 
 To install the persistence adapter, download and install the [persistence adapter](https://github.com/pegli/ti_touchdb/tree/master/mobile/noarch/alloy/sync)
 according to the instructions in that section of the project.
 
 
-App Design
-----------
-
-The app will have three windows:
-
-* a list of books which can be grouped by author or title.
-* a window for entering a new book
-* a window for editing an existing book
-
+<a id="app_initialization"/>
 App Initialization
 ------------------
 
@@ -91,6 +116,7 @@ Later on in this tutorial, we're going add some code to `app/alloy.js` which wil
 the [views](http://guide.couchdb.org/draft/views.html) that we will be using to fetch data.  For now,
 let's get started on some UI.
 
+<a id="book_list_window"/>
 Book List Window
 ----------------
 
@@ -151,7 +177,7 @@ Open `app/view/book_list.xml` and replace the contents with the following:
 
 ```xml
 <Alloy>
-  <Window class="booklist" title="Books" onOpen="loadBookList">
+  <Window id="win" class="booklist" title="Books" onOpen="loadBookList">
     <View id="header" platform="ios">
       <TabbedBar index="0" onClick="changeGrouping">
         <Labels>
@@ -190,6 +216,10 @@ we want.  Open `app/styles/book_list.tss` and replace the contents with the foll
   backgroundColor: 'white',
 },
 
+"#header[platform=android]": {
+  layout: "horizontal"
+},
+
 "TableView": {
   height: Ti.UI.Fill
 },
@@ -202,17 +232,8 @@ we want.  Open `app/styles/book_list.tss` and replace the contents with the foll
 },
 
 "Switch[platform=android]": {
+  left: '10dp',
   style: Ti.UI.Android.SWITCH_STYLE_TOGGLEBUTTON
-},
-
-"#authorSwitch": {
-  left: '10%',
-  width: '35%',
-},
-
-"#publishedSwitch": {
-  right: '10%',
-  width: '35%',
 }
 ```
 
@@ -238,6 +259,7 @@ Here's what you should see:
 
 ![iOS book list window](images/image1_ios.png) ![Android book list window](images/image1_android.png)
 
+<a id="book_list_view_functions"/>
 Book List View Functions
 ------------------------
 
@@ -288,25 +310,15 @@ and `null` as the value since we will be using the entire source document to pop
 the objects in our collection.
 
 Views are defined in TouchDB by registering map and reduce functions with a design
-document.  We are going to modify `app/alloy.js` so the two views defined above are
-registered when the app launches:
+document.  Fortunately, you don't need to know how to do that, because the TiTouchDB
+persistence adapter takes care of registering views for your Collections, as we will see
+in the following section.
 
-```javascript
-var ddoc = db.designDocumentWithName('books');
-ddoc.defineView('by_author', 'function(doc) { if (doc.author) { emit(doc.author, null); } }');
-ddoc.defineView('by_published', 'function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }');
-ddoc.saveChanges();
-```
-
-This code creates or fetches the design document named "books", registers the two runtime
-views with that design document, and saves the updated design document.  The runtime
-views aren't persistent, but saving the document instructs TouchDB to apply the views
-to any existing data documents.
-
+<a id="book_list_model"/>
 Book List Model
 ---------------
 
-Now that we've created the views for our model and collection objects, let's create the
+Now that we know how to write our view functions that fetch collection data, let's create the
 Alloy model files.  Run `alloy generate model Book titouchdb`, which will create a new
 file named `app/models/Book.js`.  Edit that file and update the configuration to match
 the following:
@@ -317,7 +329,10 @@ config: {
     type: "titouchdb",
     dbname: "books", // no Alloy.CFG here?
     collection_name: "books",
-    views: ["by_author", "by_published"],
+    views: [
+        { name: "by_author", map: "function(doc) { if (doc.author) { emit(doc.author, null); } }" },
+        { name: "by_published", map: "function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }" }
+    ],
     view_options: {
       prefetch: true
     }
@@ -332,8 +347,11 @@ Here's what each of these configuration options means:
 have expected to be able to use Alloy.CFG.book_db_name, but it didn't work.  Sad.
 * **collectionName** (required) the name of the design document that contains the views
 that are used to create Collections.
-* **views** (required) the names of the views in the TouchDB database that will correspond
-to Collections
+* **views** (required) the definitions of the views in the TouchDB database that will correspond
+to Collections.  Each view definition is an object with the following properties:
+  * `name` the name of the view
+  * `map` the map function of the view
+  * `reduce` an optional reduce function for the view
 * **view_options** (optional) any options that we want to use when we access the view.  In
 this case, we are passing `prefetch: true` to instruct TouchDB to return the full source
 document with each view row.
@@ -345,21 +363,31 @@ into a Model object.  Edit the `extendCollection` function as follows:
   extendCollection: function(Collection) {
     _.extend(Collection.prototype, {
       map_row: function(Model, row) {
-        return new Model(row.document.properties);
+      	var result = new Model(row.document.properties); 
+      	var attnames = row.document.currentRevision.attachmentNames;
+        if (attnames && attnames.length > 0) {
+          result.set('cover', row.document.currentRevision.attachmentNamed(attnames[0]).body);
+        }
+        return result;
       }
     });
     return Collection;
   }
 ```
 
-The `map_row` function simply takes the source document object from the provided view row and
+The `map_row` function takes the source document object from the provided view row and
 uses it to create a new instance of the type that is passed in the `Model` parameter, which will
-be a model type appropriate to the collection.
+be a model type appropriate to the collection.  In addition, if there is at least one attachment,
+it will add the binary body of the attachment to the model under the name `cover`.  In a non-trivial
+app, you would probably want to fetch each attachment and test its content type to make sure
+you have an image, or use a naming convention for attachment images so you can fetch the cover
+image directly by name.
 
 That about wraps up the TouchDB-specific part of the tutorial!  From now on, we'll be working
 with the Backbone model objects just like you would if you were using one of the built-in
 persistence adapters.
 
+<a id="populating_the_book_list"/>
 Populating the Book List
 ------------------------
 
@@ -435,7 +463,71 @@ Leaving aside the code that deals with the platform-specific controls and switch
 point of this function is to change the value of `currentView` and call `loadBookList()` to re-fetch
 the collection and trigger an update of the table rows.
 
-We still haven't implemented the table view sections yet, so let's do that in the `refresh()` method:
+These rows are kind of boring, though.  Let's create a new view for a custom table row that shows
+the title of the book and a cover image, if any.  Run `alloy generate controller book_list_row` and
+edit `views/book_list_row.xml`, replacing the contents with this markup:
+
+```xml
+<Alloy>
+  <TableViewRow id="tableViewRow" className="bookListRow">
+    <ImageView id="cover"/>
+    <Label id="title"/>
+  </TableViewRow>
+</Alloy>
+```
+
+Replace the styles for this view in `styles/book_list_row.tss` with the following:
+
+```javascript
+"TableViewRow": {
+  height: Ti.UI.SIZE,
+},
+
+"#cover": {
+  top: "8dp",
+  left: "8dp",
+  bottom: "8dp",
+  width: '48dp',
+  height: Ti.UI.SIZE
+},
+
+"#title": {
+  top: "8dp",
+  left: "64dp",
+  bottom: "8dp",
+  right: "8dp",
+  textAlign: "left",
+  width: Ti.UI.SIZE,
+  height: Ti.UI.SIZE,
+  font: {
+    fontSize: "18dp",
+    fontWeight: "bold"
+  }
+}
+```
+
+The controller file, `controllers/book_list_row.js`, should contain the following JavaScript:
+
+```javascript
+var book = arguments && arguments[0] || {};
+
+$.title.text = book.get('title');
+
+var cover = book.get('cover') || '/images/text_page.png'; 
+$.cover.image = cover;
+
+$.tableViewRow.addEventListener('click', function(e) {
+  Ti.App.fireEvent('books:edit_book', {
+	  book_id: book.id
+  });
+});
+```
+
+Recall that we added the `cover` property of the Book object in the collection mapping and that it
+is a blob of image data if present.
+
+We haven't implemented the table view sections yet, so let's do that in the `refresh()` method
+of `controllers/book_list.js`:
 
 ```javascript
 $.tableView.refresh = function(collection) {
@@ -459,10 +551,8 @@ $.tableView.refresh = function(collection) {
       });
     }
     
-    var row = Ti.UI.createTableViewRow({
-      title: book.get('title')
-    });
-    section.add(row);
+    var row = Alloy.createController('book_list_row', book);
+    section.add(row.getView());
   });
   data.push(section); // last section
   
@@ -470,19 +560,18 @@ $.tableView.refresh = function(collection) {
 };
 ```
 
+Our table view row is now nicely encapsulated in its own Alloy files and even takes care of
+it's own click event.  
+
 Now we're at the point where we need some data.  Let's grab some from the cloud...
 
-Replicating with a CouchDB Server
--------------------------------
+<a id="pulling_changes"/>
+Pulling Changes From a CouchDB Server
+-------------------------------------
 
 So far you probably haven't seen anything that particularly distinguishes TouchDB persistence
 from the built in SQL or properties persistence.  That all changes in this section, in which
 we will add code to enable syncing documents from a CouchDB server.
-
-*Android note*: as of October 2012, the [TouchDB-Android](https://github.com/couchbaselabs/TouchDB-Android)
-implementation was a bit behind the iOS implementation, feature-wise, and did not yet support
-continuous replication.  The code in this tutorial works, but you will only see updates when
-you restart the application.
 
 First, we need a CouchDB server that can be accessed from the Internet.  Check out the
 [list of hosting providers](http://wiki.apache.org/couchdb/Professional_Services) on the
@@ -495,20 +584,25 @@ the built-in CouchDB admin tool, by going to the `/_utils` URI on your server, e
 
 Next, we're going to add code to the `app/alloy.js` file which sets up continuous
 replication from the server to the app.  We will be adding replication from the app to
-the server later on in the tutorial when we have support for creating new books in the
+the server later on in the tutorial when we have support for editing books in the
 app.  Edit `app/alloy.js` and add the following code:
 
 ```javascript
 var pull = db.replicationFromDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
 pull.continuous = true;
 pull.addEventListener('progress', function(e) {
-  if (e.completed > this.completed || 0) {
+  if (e.completed > (this.completed || 0)) {
     Ti.App.fireEvent('books:update_from_server');
     this.completed = e.completed;
   }
 });
 pull.restart();
 ```
+
+*Android note*: as of October 2012, the `completed` property of the update event doesn't
+increment as expected in [TouchDB-Android](https://github.com/couchbaselabs/TouchDB-Android),
+preventing the app event from firing in the above code.  The workaround is to refresh the
+book list by changing the grouping.
 
 Add the remote CouchDB server URL to `app/config.json`:
 
@@ -578,26 +672,27 @@ push) will work best for your application.
 ![iOS Step 2](images/image2_ios.png)
 ![Android Step 2](images/image2_android.png)
 
-Book Details
-------------
+<a id="book_details_window"/>
+Book Details Window
+-------------------
 
 Moving right along, we are next going to add a window to the app for editing existing book
-objects.  Create a new view by running `alloy generate view edit_book`.  This will create
-`app/views/edit_book.xml` and `app/views/edit_book.tss`.  Edit the XML file and replace the
-contents with the following markup:
+objects.  Create a new view by running `alloy generate controller edit_book`.  This will create
+`app/views/edit_book.xml`, `app/views/edit_book.tss`, and `app/controllers/edit_book.js`.
+Edit the XML file and replace the contents with the following markup:
 
 ```xml
 <Alloy>
   <Window id="win">
     <ScrollView>
       <Label class="label">ISBN</Label>
-      <Label class="value" id="isbn"/>
+      <TextField class="value" id="isbn"/>
       <Label class="label">Title</Label>
       <TextField class="value" id="title"/>
       <Label class="label">Author</Label>
       <TextField class="value" id="author"/>
       <Label class="label">Published</Label>
-      <Picker id="published"/>
+      <Picker id="published" onChange="changePublished"/>
       <Button id="save" onClick="saveChanges">Save</Button>
     </ScrollView>
   </Window>
@@ -650,8 +745,10 @@ Edit `app/styles/edit_book.tss` and replace the contents with the following styl
   left: "2%",
   right: "2%",
   top: "6dp",
+  bottom: "20dp",
   height: "32dp",
   color: 'white',
+  backgroundColor: '#0c0',
   borderRadius: 8,
   font: {
     fontWeight: "bold"
@@ -667,18 +764,18 @@ Edit `app/styles/edit_book.tss` and replace the contents with the following styl
 }
 ```
 
-Create the controller source file `app/controllers/edit_book.js` and add the following code:
+Edit `app/controllers/edit_book.js` and add the following code:
 
 ```javascript
 
 var book = Alloy.createModel('Book');
 
 book.on('fetch', function(obj) {
-  $.isbn.text = book.id;
+  $.isbn.value = book.id;
   $.title.value = book.get('title');
   $.author.value = book.get('author');
 
-  var published = book.get('published') || [1970];
+  var published = book.get('published') || [];
   var publishedDate = new Date();
   publishedDate.setFullYear(published.length > 0 ? published[0] : 1970);
   publishedDate.setMonth(published.length > 1 ? published[1] - 1 : 0);
@@ -688,21 +785,25 @@ book.on('fetch', function(obj) {
 
 book.on('update', function() {
   Ti.App.fireEvent('books:book_changed', { book_id: book.id });
-});
-
-book.on('create', function() {
-  Ti.App.fireEvent('books:book_changed', { book_id: book.id });
+  alert(String.format('updated "%s"', book.get('title')));
 });
 
 exports.set_book_id = function(id) {
   book.id = id;
+  $.isbn.touchEnabled = false;
+  $.isbn.borderStyle = Ti.UI.INPUT_BORDERSTYLE_NONE;
+  $.isbn.blur();
   book.fetch();
 };
 
+function changePublished(e) {
+  book.set('published', [e.value.getFullYear(), e.value.getMonth() + 1, e.value.getDate()]);
+}
+
 function saveChanges(e) {
+  book.id = $.isbn.value;
   book.set('title', $.title.value);
   book.set('author', $.author.value);
-  book.set('published', [$.published.value.getFullYear(), $.published.value.getMonth() + 1, $.published.value.getDate()]);
   book.save();
 }
 ```
@@ -751,7 +852,9 @@ which opens the edit book window in response to the `books:edit_book` app event:
 ```javascript
 Ti.App.addEventListener('books:edit_book', function(e) {
   var editBookController = Alloy.createController("edit_book");
-  editBookController.set_book_id(e.book_id);
+  if (e.book_id) {
+    editBookController.set_book_id(e.book_id);
+  }
   if (OS_IOS) {
     $.nav.open(editBookController.getView());
   }
@@ -760,3 +863,96 @@ Ti.App.addEventListener('books:edit_book', function(e) {
   }
 });
 ```
+
+Run the app and touch one of the table rows on the book list page to see the edit book window:
+
+![iOS edit book](images/image3_ios.png) ![Android edit book](images/image3_android.png)
+
+Change the books title, author, or publication date and touch the "save" button, then use the
+back button to return to the book list window.  You should see your changes reflected in the
+book list table view.
+
+<a id="pushing_changes"/>
+Pushing Changes To a CouchDB Server
+-------------------------------------
+
+Syncing our local database changes back to the CouchDB server using push replication is even easier
+than the pull replication we set up in the earlier section.  Add the following code to
+`app/alloy.js`:
+
+```javascript
+var push = db.replicationToDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
+push.continuous = true;
+push.restart();
+```
+
+Push replications also have `progress` events, but we don't need to update the app when the server
+is updated so we aren't listening for them.  Run this code and make a change to a book document in
+the app, then load that document in Futon to see your changes.  Even cooler: make changes to a book
+in the iOS simulator and watch those changes appear in the Android emulator a few seconds later!
+
+One of the compelling features of TouchDB is that the local database is always accessible regardless
+of network connectivity.  Changes that are made when the network is not available will be sent
+to the server once network connectivity is restored.  Let's try this out to see how it works.
+
+1. Install the TouchBooksAlloy app to your iOS device.
+1. Launch the app and get one or more book documents synced from your CouchDB server.
+1. Open the Settings app and place your device in Airplane Mode.
+1. Go back to TouchBooksAlloy and make one or more changes to existing documents.
+1. Open Futon on your CouchDB server and verify that the modifications have not been made on the server.
+1. Force-quit the TouchBooksAlloy app and relaunch to confirm that the local modifications are persistent.
+1. Turn off Airplane Mode and go back to the TouchBooksAlloy app.  After a few moments, verify that
+your local changes were replicated to the server.
+
+<a id="resolving_conflicts"/>
+Resolving Conflicting Changes
+-----------------------------
+
+*coming soon*
+
+<a id="adding_new_books"/>
+Adding New Books
+----------------
+
+We use the edit book window to create a new book as well.  On Android, we will put the "add" button
+in the header of the book list window.  Edit `app/views/book_list.xml` and insert the following 
+markup after `publishedSwitch`:
+
+```xml
+<Button id="addButton" onClick="addBook">Add</Button>
+```
+
+For iOS, we will put a system "add" button in the navigation header.  Edit `app/controllers/book_list.js`
+and add the following code:
+
+```javascript
+function addBook(e) {
+  Ti.App.fireEvent('books:edit_book');
+}
+
+if (OS_IOS) {
+  var addButton = Ti.UI.createButton({
+    systemButton: Ti.UI.iPhone.SystemButton.ADD
+  });
+  addButton.addEventListener('click', addBook);
+  $.win.rightNavButton = addButton;
+}
+```
+
+Both the Android and iOS buttons call `addBook()`, which simply triggers the edit event without
+providing a book ID.
+
+Stuff That Wasn't Covered
+-------------------------
+
+* **Attachments**: every document can contain opaque (non-indexable) attachments.  For this demo,
+it would be interesting to add a cover image to each book document as an attachment.
+* **Web-based apps**: The CouchDB server can host web applications as well as documents, which makes
+it relatively easy to provide your users with a web interface to their data.  Tools for building
+CouchDB-based application include [couchapp](http://couchapp.org/page/index) and
+[Kanso](http://kan.so/).
+* **Peer-to-peer**: TouchDB includes an HTTP listener that implements the Couch REST interface.
+That listener (when it becomes part of TiTouchDB) could be used for peer-to-peer replication when
+a central server cannot be reached.  [Jan Lehnhardt](http://jan.prima.de/) is particularly fond
+of this idea, and when you listen to his [talk](http://vimeo.com/7310793) on the subject you will
+understand why.

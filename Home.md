@@ -1,4 +1,9 @@
-To learn more about TouchDB, the underlying implementation of this module, see the [TouchDB-iOS Wiki](https://github.com/couchbaselabs/TouchDB-iOS/wiki).  See the [Building](https://github.com/pegli/ti_touchdb/wiki/Building) page for information on how to build the module from source.
+* [API documentation](https://github.com/pegli/ti_touchdb/wiki/API)
+* [Building](https://github.com/pegli/ti_touchdb/wiki/Building)
+* [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ)
+* [Alloy and TouchDB Tutorial](https://github.com/pegli/ti_touchdb/wiki/Alloy-and-TouchDB-Tutorial)
+
+To learn more about Couchbase Lite, the underlying implementation of this module, see the [Couchbase Lite Wiki](https://github.com/couchbase/couchbase-lite-ios/wiki).  See the [Building](https://github.com/pegli/ti_touchdb/wiki/Building) page for information on how to build the module from source.
 
 Download the prebuilt module here:
 
@@ -51,4 +56,3 @@ Copy the module ZIP file to either the project root directory (the same director
     <modules>
         <module platform="android">com.obscure.titouchdb</module>
     </modules>
-
