@@ -7,7 +7,7 @@ Download the prebuilt module here:
 
 Want documentation?  We has some:
 
-* The [API documentation](/pegli/ti_touchdb/blob/master/mobile/ios/documentation/index.md) lists
+* The [API documentation](/pegli/ti_touchdb/blob/master/mobile/noarch/documentation/index.md) lists
   all of the objects, properties, methods, and events provided by the TiTouchDB module.
 * Every project needs a [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ)
 * We have some sample apps:
