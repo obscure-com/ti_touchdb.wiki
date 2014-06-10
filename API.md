@@ -23,7 +23,6 @@ databases, documents, revisions, and the rest of the objects described in this A
 * [Database](#database)
 * [Document](#document)
 * [Attachment](#attachment)
-* [Revision](#revision)
 * [View](#view)
 * [Query](#query)
 * [Query Enumerator](#query_enumerator)
@@ -47,21 +46,43 @@ Global functions, properties, and constants.
 
 [`databaseManager`](#databaseManager) object, read-only.  The shared database manager instance.
 
+### Methods
+
+**startListener**(options)
+
+* options (dict): listener options (defaults shown below)
+    * port (number, 5984): listener port
+    * readOnly (bool, false): set to true to only allow reads
+
+Start a simple HTTP server that provides remote access to the REST API as documented in the
+[Couchbase Lite wiki](https://github.com/couchbase/couchbase-lite-ios/wiki/Guide%3A-REST).
+The listener can also be used to peer-to-peer replication.
+
+**stopListener**()
+
+Stop the listener if it is running.
+
 ### Constants
 
 #### Replication Mode
 
-* REPLICATION\_MODE\_STOPPED
-* REPLICATION\_MODE\_OFFLINE
-* REPLICATION\_MODE\_IDLE
-* REPLICATION\_MODE\_ACTIVE
+* REPLICATION_MODE_STOPPED
+* REPLICATION_MODE_OFFLINE
+* REPLICATION_MODE_IDLE
+* REPLICATION_MODE_ACTIVE
 
 #### Stale queries
 
-* STALE\_QUERY\_NEVER
-* STALE\_QUERY\_OK
-* STALE\_QUERY\_UPDATE\_AFTER
+* QUERY_UPDATE_INDEX_BEFORE
+* QUERY_UPDATE_INDEX_NEVER
+* QUERY_UPDATE_INDEX_AFTER
 
+#### Query options
+
+* QUERY_ALL_DOCS
+* QUERY_INCLUDE_DELETED
+* QUERY_SHOW_CONFLICTS
+* QUERY_ONLY_CONFLICTS
 
 <a name="databaseManager"/>
 ## DatabaseManager
@@ -74,33 +95,47 @@ Applications interact with the various TiTouchDB databases using the Database Ma
 
 array of strings, read-only.  Return the names of all existing databases.
 
+**defaultDirectory**
+
+string, read-only.  The default data storage directory.
+
+**directory**
+
+string, read-only.  The actual data storage directory.
+
 **error**
 
 dictionary, read-only.  The most-recent error that occurred in the database manager.
 
-**internalURL**
-
-string, read-only.  The internal URL of the database manager.  This can be used to construct
-URLs for internal replication.
-
 ### Methods
 
-**createDatabaseNamed**(name)
+**close**()
 
-* name (string): the name of the `database` to create.
+Closes the manager and all its databases.
+
+**getDatabase**(name)
+
+* name (string): the name of the `database` to open or create.
 
 Returns the [`database`](#database) with the given name, creating it if it didn't already exist.
 Multiple calls with the same name will return the same object instance.
 NOTE: Database names may not contain capital letters and may not start with an underscore!
 
-**databaseNamed**(name)
+**getExistingDatabse**(name)
 
 * name (string): the name of the `database` to return.
 
 Return the [`database`](#database) with the specified name.  If the database manager does not have a database with
 the provided name, returns null.  Multiple calls with the same name will return the same object instance.
 
-**installDatabase**(name, pathToDatabase, pathToAttachments)
+**isValidDatabaseName**(name)
+
+* name (string): the prospective database name to test
+
+Returns true if the provided string can be used as a database name.  (Only the characters in 
+"abcdefghijklmnopqrstuvwxyz0123456789_$()+-/" are allowed.)
+
+**replaceDatabase**(name, pathToDatabase, pathToAttachments)
 
 * name (string): the name of the `database` to install
 * pathToDatabase (string): the path of the .touchdb database file to install
@@ -116,7 +151,16 @@ already.  Returns true if the database was copied successfully.
 A database is a collection of documents and functions which operate upon the documents (views, filters,
 and validations).  Databases in TiTouchDB are primarily namespaces for document collections.
 
+Note on replication: the methods which create [`Replication`](#replication) objects can take either 
+a URL of a remote CouchDB database or the name of a database running under the current
+[`DatabaseManager`](#databaseManager).
+
 ### Properties
+
+**allReplications**
+
+array of [`replication`](#replication) objects, read-only.  A list of all running replications for
+this database.
 
 **documentCount**
 
@@ -132,6 +176,10 @@ integer, read-only. The latest sequence number used.  Every new revision is assi
 so this property increases monotonically as changes are made to the database. It can be used to check whether
 the database has changed between two points in time.
 
+**manager**
+
+DatabaseManager object, read-only.  The database manager used to create this database.
+
 **name**
 
 string, read-only.  The database's name.
@@ -139,103 +187,126 @@ string, read-only.  The database's name.
 
 ### Methods
 
-**cachedDocumentWithID**(docid)
-
-* docid (string): the unique ID of the document
-
-Fetch an already-instantiated [`document`](#document) object with the given ID, or null if none is yet cached.
-
-**clearDocumentCache**()
-
-Empties the cache of recently used document objects. API calls will now instantiate and return new instances.
-
 **compact**()
 
 Compacts the database, freeing up disk space by deleting old revisions of documents.  This should be
 run periodically, especially after making a lot of changes.  The compact operation is asynchronous.
 
-**defineFilter**(name, filter)
-
-* name (string): the name of the filter function
-* filter (function(rev, params)): the filter function, return true to replicate the revision. Set this
-  argument to null to remove the named filter function.
-    * rev: the revision object to be validated
-    * params: the filter params (currently null)
-
-Defines or clears a named filter function. Filters are used by push replications to choose which documents to send.
-
-**defineValidation**(name, validate)
-
-* name (string): the name of the validation function
-* validate (function(rev, context)): the validation function, return true to accept revision. Set this
-  argument to null to remove the named validation function.
-    * rev: the revision object to be validated
-    * context: the validation context (currently null)
-
-Defines or clears a named document validation function. Before any change to the database, all registered
-validation functions are called and given a chance to reject it. (This includes incoming changes from a
-pull replication.)
-
-**deleteDatabase**()
-
-Permanently remove this database and all associated data.
-
-**documentWithID**(docid)
-
-* docid (string): the unique ID of the document
-
-Fetch a [`document`](#document) object from the database by its identifier or create a new document with
-the provided identifier if it doesn't already exist.  Note that the new document is not saved until a call to
-**putProperties**() is made.
-
-**pullFromURL**(url)
-
-* url (string): the URL of the database to pull from
-
-Set up a one-time replication from a source database to this database and return a [`replication`](#replication)
-object.  The returned object can be customized prior to the start of replication.
-
-**pushToURL**(url)
-
-* url (string): the URL of the database to push to
-
-Set up a one-time replication from this database to a remote target database and return a [`replication`](#replication)
-object.  The returned object can be customized prior to the start of replication.
-
-**queryAllDocuments**()
+**createAllDocumentsQuery**()
 
 Returns a [`query`](#query) that matches all documents in the database.
 This is like querying an imaginary view that emits every document's ID as a key.
 
-**replicateWithURL**(url, exclusively)
-
-* url (string): the URL of the database to replicate with
-* exclusively (boolean): if true, any existing replications with this URL will be removed
-
-Convenience function for setting up two-way replication with a remote database specified by the provided
-URL.  Returns an array containing the push [`replication`](#replication)
-object and the pull [`replication`](#replication) object, or null on failure.
-
-**slowQueryWithMap**(map)
-
-* map (string): map function source in JavaScript
-
-Returns a [`query`](#query) object that runs an arbitrary map.  This is the equivalent of a CouchDB
-temporary view, and as such is very slow compared to a precompiled view.  It may be useful during
-development, but in general this is inefficient if this map will be used more than once,
-because the entire view has to be regenerated from scratch every time.
-
-**untitledDocument**()
+**createDocument**()
 
 Create a new [`document`](#document) object with a generated identifier.  The identifier *cannot* be
 changed after creation; use **documentWithID(id)** to create a document that has a specific identifier.
 
-**viewNamed**(name)
+**createPullReplication**(url)
+
+* url (string): the URL of the remote database to pull from or a local database.
+
+Set up a one-time replication from a source database to this database and return a [`replication`](#replication)
+object.  The returned object can be customized prior to the start of replication.
+
+**createPushReplication**(url)
+
+* url (string): the URL of the remote database to push to or the name of a local database
+
+Set up a one-time replication from this database to a remote target database and return a [`replication`](#replication)
+object.  The returned object can be customized prior to the start of replication.
+
+**deleteDatabase**()
+
+Permanently delete this database and all of its documents.
+
+**deleteLocalDocument**(docid)
+
+* docid (string): the unique id of the local document to delete
+
+Delete a local document with the specified ID.
+
+**getDocument**(docid)
+
+* docid (string, optional): the unique ID of the document
+
+Fetch a [`document`](#document) object from the database by its identifier or create a new document with
+the provided identifier if it doesn't already exist.  Note that the new document is not saved until a call to
+**putProperties**() is made.  If no document ID is provided, one will be generated.
+
+**getExistingDocument**(docid)
+
+* docid (string): the unique ID of the document
+
+Fetch a [`document`](#document) object from the database by its identifier.  Returns null if a document with
+the provided identifier doesn't already exist.
+
+**getExistingLocalDocument**(docid)
+
+* docid (string): the unique ID of the local document
+
+Fetch a local [`document`](#document) object from the database by its identifier.  Returns null if a local
+document with the provided identifier doesn't already exist.
+
+**getExistingView**(name)
+
+* name (string): the name of the view to fetch
+
+Returns a [`view`](#view) object with the given name or null if no view with the provided name exists.
+
+**getFilter**(name)
+
+* name (string): the name of the filter function to fetch
+
+Get the filter function defined for the given name, or null if it does not exist.
+
+**getValidation**(name)
+
+* name (string): the name of the validation function to fetch
+
+Get the validation function defined for the given name, or null if it does not exist.
+
+**getView**(name)
 
 * name (string): the name of the view to fetch
 
 Returns a [`view`](#view) object with the given name. (This succeeds even if the view doesn't
 already exist, but the view won't be added to the database until it is assigned a map function.)
+
+**putLocalDocument**(docid, doc)
+
+* docid (string): the identifier of the local document to save
+* doc (dictionary): the document properties
+
+Set the contents of the local document with the specified document ID.
+
+**runAsync**(fn)
+
+* fn (function(db)): the function to run
+
+Asynchronously run a function, providing a reference to the current database as a function parameter.
+
+**setFilter**(name, filter)
+
+* name (string): the name of the filter function
+* filter (function(rev, params)): the filter function, return true to replicate the revision. Set this
+  argument to null to remove the named filter function.
+    * rev: the saved revision object to be validated
+    * params: the filter params (currently null)
+
+Defines or clears a named filter function. Filters are used by push replications to choose which documents to send.
+
+**setValidation**(name, validate)
+
+* name (string): the name of the validation function
+* validate (function(rev, context)): the validation function, return true to accept revision. Set this
+  argument to null to remove the named validation function.
+    * rev: the saved revision object to be validated
+    * context: the validation context
+
+Defines or clears a named document validation function. Before any change to the database, all registered
+validation functions are called and given a chance to reject it. (This includes incoming changes from a
+pull replication.)
 
 ### Events
 
@@ -250,10 +321,10 @@ object.  Document properties that begin with an underscore are reserved.
 
 ### Properties
 
-**abbreviatedID**
+**conflictingRevisions**
 
-string, read-only. The document ID abbreviated to a maximum of 10 characters including ".." in the middle.
-Useful for logging or debugging.
+array of [`revision`](#revision), read-only. Get all of the current conflicting revisions for the document, or an array
+containing only the current revision if there are no conflicts.
 
 **currentRevision**
 
@@ -263,6 +334,14 @@ Useful for logging or debugging.
 
 string, read-only.  The ID of the current revision.  If not known, returns null.
 
+**database**
+
+[`database`](#database), read-only. The database that contains this document.
+
+**deleted**
+
+boolean, read-only.  True if this document has been deleted.
+
 **documentID**
 
 string, read-only. The unique ID of this document; its key in the database.
@@ -271,9 +350,10 @@ string, read-only. The unique ID of this document; its key in the database.
 
 dictionary, read-only.  The most-recent error that occurred in the document.
 
-**isDeleted**
+**leafRevisions**
 
-boolean, read-only.  True if the document has been deleted from the database.
+array of [`revision`](#revision), read-only. Get all of the current leaf revisions for the document,
+including deleted revisions (i.e. previously-resolved conflicts.)
 
 **properties**
 
@@ -281,6 +361,14 @@ dictionary, read-only
 
 The contents of the current revision of the document; shorthand for `doc.currentRevision.properties`.
 Any keys in the returned dictionary that start with an underscore are TouchDB metadata.
+
+**revisionHistory**
+
+array of [`revision`](#revision), read-only. Returns an array of available [`revision`](#revision) objects.
+The ordering is essentially arbitrary, but usually chronological unless there has been merging with changes
+from another server. The number of historical revisions available may vary; it depends on how recently the
+database has been compacted. You should not rely on earlier revisions being available, except for those
+representing unresolved conflicts.
 
 **userProperties**
 
@@ -291,35 +379,30 @@ The value of `properties` with all of the reserved keys removed.
 
 ### Methods
 
-**deleteDocument**()
-
-Mark the document as deleted from the database.  The next time the database is compacted, the document
-will be permanently deleted.
-
-**getLeafRevisions**()
-
-Returns an array of leaf [`revision`](#revision) objects in the document's revision tree,
-including deleted revisions (i.e. previously-resolved conflicts.)
-
-**getRevisionHistory**()
-
-Returns an array of available [`revision`](#revision) objects.  The ordering is essentially arbitrary,
-but usually chronological unless there has been merging with changes from another server. The number of
-historical revisions available may vary; it depends on how recently the database has been compacted.
-You should not rely on earlier revisions being available, except for those representing unresolved conflicts.
-
-**newRevision**()
+**createRevision**()
 
 Creates an unsaved new [`revision`](#revision) whose parent is the current revision,
 or which will be the first revision if the document doesn't exist yet.
 You can modify this revision's properties and attachments, then save it.
 No change is made to the database until/unless you save the new revision.
 
-**propertyForKey**(key)
+**deleteDocument**()
+
+Mark the document as deleted from the database.  The next time the database is compacted, the document
+will be permanently deleted.
+
+**getProperty**(key)
 
 * key (string): the key of the property in the document to return.
 
 Return the value of the document property specified by the `key` argument.
+
+**getRevision**(revisionId)
+
+* revisionId (string): the identifier of the revision to fetch
+
+Returns the [`revision`](#revision) object with the specified ID or null if no revision with the
+ID is present in the document.
 
 **purgeDocument**()
 
@@ -336,13 +419,6 @@ revisionID.  Any object returned from **properties** will have this value, so it
 that object and pass it to **putProperties**() to do updates.  Returns a new [`revision`](#revision)
 object or null if the put failed.
 
-**revisionWithID**(revisionId)
-
-* revisionId (string): the identifier of the revision to fetch
-
-Returns the [`revision`](#revision) object with the specified ID or null if no revision with the
-ID is present in the document.
-
 
 ### Events
 
@@ -357,17 +433,17 @@ cannot be queried with view functions.
 
 ### Properties
 
-**body**
+**content**
 
 Titanium.Blob, read-only.  The body data of the attachment.
-
-**bodyURL**
-
-string, read-only.  A file URL pointing to the attachment contents.
 
 **contentType**
 
 string, read-only.  The MIME type of the attachment.
+
+**document**
+
+[`document`](#document) object, read-only.  The document under which this attachment is stored.
 
 **error**
 
@@ -385,13 +461,10 @@ dictionary, read-only.  The CouchDB metadata for the attachment.
 
 string, read-only.  The filename of the attachment (the final URL path component).
 
+**revision**
 
-### Methods
+[`revision`](#revision) object, read-only.  The revision under which this attachment is stored.
 
-**updateBody**()
-
-Updates the body, creating a new document revision in the process.  Returns the new [`revision`](#revision)
-object.
 
 <a name="revision"/>
 ## Revision
@@ -403,12 +476,12 @@ determine if incoming changes will result in a conflict in the document contents
 version control system for your documents, however, as they can be permanently removed by a database
 `compact` operation.
 
-In TiTouchDB, there are two types of revision objects: existing revisions that have been persisted into
-the database and new revisions that are returned by the `newRevision()` method on the `database` and
+In TiTouchDB, there are two types of revision objects: saved revisions that have been persisted into
+the database and new revisions that are returned by the `createRevision()` method on the `database` and
 existing revision objects.  Think of new revision objects as scratchpads where you can add properties and
 attachments in multiple steps prior to saving.
 
-TODO maybe split out the docs for new revisions and existing revisions.
+`Revision` is the base class for [`SavedRevision`](#savedrevision) and [`UnsavedRevision`](#unsavedrevision)
 
 ### Properties
 
@@ -424,18 +497,22 @@ array of [`attachment`](#attachment) objects, read-only. All attachments on this
 
 dictionary, read-only.  The most-recent error that occurred in the revision.
 
-**isDeleted**
+**database**
 
-boolean, read-only for existing revisions; read-write for new revisions.  True if this revision marks
+[`database`](#database) object, read-only. The database where this revision is stored.
+
+**isDeletion**
+
+boolean, read-only for saved revisions; read-write for unsaved revisions.  True if this revision marks
 the deletion of a document from the database.
 
-**parentRevision**
+**parent**
 
-dictionary, read-only.  The previous revision object in this document's local history (new revision only).
+[`revision`](#revision) object, read-only.  The previous revision object in this document's local history.
 
-**parentRevisionID**
+**parentID**
 
-string, read-only.  The identifier previous revision object in this document's local history (new revision only).
+string, read-only.  The identifier previous revision object in this document's local history.
 
 **properties**
 
@@ -443,71 +520,94 @@ dictionary, read-only for existing revisions; read-write for new revisions. The 
 Any keys in the returned dictionary that start with an underscore are reserved.  Revision properties are
 cached for the lifespan of the object.
 
+**revisionHistory**
+
+array of [`revision`](#revision) object, read-only.  Returns the history of this document in forward order.
+Older revisions are NOT guaranteed to have their properties available.
+
 **revisionID**
 
 string, read-only.  The unique identifier of the revision (the CouchDB "_rev" property).
 
 **userProperties**
 
-dictionary, read-only. The contents of the revision without the ones reserved for the database.
+dictionary, read-only on saved revision. The contents of the revision without the ones reserved for the
+database.  Can be set on unsaved revisions.
 
 ### Methods
 
-**addAttachment**(name, contentType, content)
-
-* name (string): the name of the new attachment
-* contentType (string): the MIME type of the new attachment
-* content (TiBlob): the attachment content
-
-Creates a new attachment object with the specified name, MIME type, and content.  The attachment
-data will be written to the database when the revision is saved (new revision only).
-
-**attachmentNamed**(name)
+**getAttachment**(name)
 
 * name (string): the name of the attachment to fetch
 
 Returns the [`attachment`](#attachment) object with the specified name or null if the attachment does
 not exist.
 
-**deleteDocument**()
+**getDocument**()
 
-Deletes the document by creating a new deletion-marker revision (existing revisions only).
+Returns the [`document`](#document) object that this revision belongs to.
 
-**getRevisionHistory**()
+**getProperty**(key)
 
-Returns the history of this document as an array of revisions, in forward order. Older revisions are
-NOT guaranteed to have their properties available (existing revisions only).
+* key (string): the key for the revision property to fetch
 
-**newRevision**()
+Returns the revision property associated with the provided key.
 
-Create a new, unsaved revision object for this revision's document (existing revisions only).
 
-**propertyForKey**(key)
+<a name="savedrevision"/>
+## SavedRevision
 
-* key (string): key of the property to return
+A SavedRevision is a revision object that has been persisted to the database.  SavedRevisions may
+not be modified.
 
-Returns the revision property for the specified key.
+### Properties
 
-**putProperties**(properties)
+**propertiesAvailable**
 
-* properties (dictionary): the properties to write to the new revision.
+boolean, read-only. True if the properties of this revision are available.  Always true for the current
+revision of a document but may be false for older revisions.
 
-Creates a new revision for this revision's document with the provided properties (existing revision
-only).
+### Methods
+
+**createRevision**(properties)
+
+* properties (dictionary, optional)
+
+Create a new [`UnsavedRevision`](#unsavedrevision) object.  If `properties` are specified, the new
+revision will contain those property values; otherwise, the new revision will contain the values of
+the current revision properties.
+
+**deleteDocument()**
+
+Permanently delete the document that contains this revision.
+
+<a name="unsavedrevision"/>
+## UnsavedRevision
+
+An UnsavedRevision is a revision that has not yet been persisted to the database.  UnsavedRevision
+objects are used to add new properties and attachments to a document.
+
+### Properties
+
+NOTE: `isDeletion`, `properties`, and `userProperties` are all writable on UnsavedRevision objects.
+
+### Methods
+
+**setAttachment**(name, contentType, content)
+
+* name (string): the name of the new attachment
+* contentType (string): the MIME type of the new attachment
+* content (TiBlob): the attachment content
+
+Creates a new attachment object with the specified name, MIME type, and content.  The attachment
+data will be written to the database when the revision is saved.
 
 **removeAttachment**(name)
 
 * name (string): the name of the attachment to remove
 
 Deletes any existing attachment with the given name.  The attachment will be deleted from the
-database when the revision is saved (new revisions only).
-
-**setPropertyForKey**(key, value)
-
-* key (string): key of the property to set
-* value (object): the value of the property to set
-
-Set a property on the revision corresponding to the specified key (new revision only).
+database when the revision is saved.
 
 **save**()
 
@@ -544,16 +644,44 @@ application is run.
 
 ### Properties
 
+**database**
+
+[`database`](#database) object, read-only. The database where this view is stored.
+
+**isStale**
+
+boolean, read-only.  True if the view has not indexed all documents.
+
+**lastSequenceIndexed**
+
+integer, read-only. The internal sequence number of the last document that was indexed by this view.
+
+**map**
+
+function, read-only.  The map function for this view.
+
 **name**
 
 string, read-only.  The name of the view.
 
+**reduce**
+
+function, read-only.  The reduce function for this view, or null if no reduce function has been defined.
+
 ### Methods
 
-**query**()
+**createQuery**()
 
 Return a [`query`](#query) object that can be used to fetch the keys, values, and documents from this
 view's index.
+
+**deleteView()**
+
+Permanently delete this view.
+
+**deleteIndex()**
+
+Deletes the view's persistent index, which will be regenerated on the next query.
 
 **setMap**(map)
 
@@ -561,7 +689,7 @@ view's index.
 
 Set the map function for the view.  Calling setMap(null) will delete the view.
 
-**setMapAndReduce**(map, reduce)
+**setMapReduce**(map, reduce)
 
 * map (function(document)): the map function for this view
 * reduce (function(keys, values, rereduce)): the reduce function for this view.
@@ -578,6 +706,21 @@ for details on reduce functions.
 Query objects are used to fetch keys, values, and documents from view indexes.
 
 ### Properties
+
+**allDocsMode**
+
+integer, read/write.  Set the behavior of a query created by `createAllDocumentsQuery()`.  Can be
+set to one of the following:
+
+* `TiTouchDb.QUERY_ALL_DOCS`: the query returns all non-deleted documents (default).
+* `TiTouchDB.QUERY_INCLUDE_DELETED`: the query also returns deleted documents.
+* `TiTouchDB.QUERY_SHOW_CONFLICTS`: the `conflictingRevisions` property of each row will contain
+the conflicts, if any, for the document.
+* `TiTouchDB.QUERY_ONLY_CONFLICTS`: only documents in conflict will be returned.
+
+**database**
+
+[`database`](#database) object, read-only. The database where the query index is stored.
 
 **descending**
 
@@ -600,6 +743,13 @@ dictionary, read-only.  The most-recent error that occurred in the query.
 number, read/write.  If non-zero, enables grouping of results that have array keys in views that have
 reduce functions.
 
+**indexUpdateMode**
+
+number, read/write.  Determines whether or when the view index is updated. By default, the index will
+be updated if necessary before the query runs (`QUERY_UPDATE_INDEX_BEFORE`).  To get stale results and
+update the index afterward, set this to `QUERY_UPDATE_INDEX_AFTER`.  To read the stale index and not
+update, use `QUERY_UPDATE_INDEX_NEVER`.
+
 **keys**
 
 array of scalar|dictionary|array, read/write.  If set, the query will only fetch rows with the provided
@@ -608,6 +758,10 @@ keys.
 **limit**
 
 number, read/write.  The maximum number of rows to return.  Default value is 0, meaning unlimited.
+
+**mapOnly**
+
+boolean, read/write.  Set to true to disable the reduce function.
 
 **prefetch**
 
@@ -627,27 +781,12 @@ scalar|dictionary|array, read/write.  If present, the minimum key value of the f
 
 string, read/write.  The identifier of the first document to return.
 
-**stale**
-
-number, read/write.  If set, allows faster results at the expense of returning possibly out-of-date
-data.  One of `module.STALE_QUERY_NEVER`, `module.STALE_QUERY_OK`, or `module.STALE_QUERY_UPDATE_AFTER`.
-
-**sequences**
-
-boolean, read/write. If true, every row in the result will have a property named `_local_seq` containing the
-sequence ID of the revision it's from.
-
 ### Methods
 
-**rows**()
+**run**()
 
 Synchronous call to get all of the results of querying the associated view.  Returns a
 [`query enumerator`](#query_enumerator) object.
-
-**rowsIfChanged**()
-
-Same as `rows()`, except returns null if the query results have not changed since the last time it
-was evaluated
 
 <a name="query_enumerator"/>
 ## Query Enumerator
@@ -665,21 +804,29 @@ number, read-only. The number of rows in this view result.
 number, read-only.  The current sequence number of the database at the time the view was
 generated.
 
+**stale**
+
+boolean, read-only.  True if the database has changed since the view was generated.
+
 ### Methods
 
-**nextRow**()
-
-Returns the next [`query row`](#query row) object in the query results or null if no more rows are
-present.  Usually called in a `while` loop.
-
-**rowAtIndex**(index)
+**getRow**(index)
 
 * index (number): the index of the row to return
 
-Returns the [`query row`](#query row) object at the specified index or null if there is no row at
+Returns the [`query row`](#query_row) object at the specified index or null if there is no row at
 that index.
 
-<a name="query row"/>
+**next**()
+
+Returns the next [`query row`](#query_row) object in the query results or null if no more rows are
+present.  Usually called in a `while` loop.
+
+**reset()**
+
+Resets the enumeration so the next call to `nextRow()` will return the first row.
+
+<a name="query_row"/>
 ## Query Row
 
 An object returned by a [`query enumerator`](#query_enumerator) that holds a row's key, value, and
@@ -687,11 +834,16 @@ possibly source document.
 
 ### Properties
 
-**document**
+**conflictingRevisions**
 
-[`document`](#document) object, read-only.  The document that was used to generate this row.  This will be
-null if a grouping was enabled in the query because then the result rows don't correspond to individual
-documents.
+array of revisions, read-only.  If the document is in conflict, returns an array of conflicting revisions
+with the default "winning" revision in the first element.  Only present for a query created with
+`createAllDocumentsQuery()` which also has its `allDocsMode` property set to `QUERY_SHOW_CONFLICTS`
+or `QUERY_ONLY_CONFLICTS`.
+
+**database**
+
+[`database`](#database) object, read-only. The database where the query index is stored.
 
 **documentID**
 
@@ -702,7 +854,7 @@ string, read-only.  The unique identifier of the document associated with this r
 dictionary, read-only.  The properties of the document this row was mapped from.  This property will
 be null unless the **prefetch** property on the query was set to true.
 
-**documentRevision**
+**documentRevisionID**
 
 string, read-only.  The revision ID of the source document.
 
@@ -710,23 +862,7 @@ string, read-only.  The revision ID of the source document.
 
 scalar|dictionary|array, read-only.  The key for this row as emitted by the map/reduce functions.
 
-**key0**
-
-scalar|dictionary|array, read-only.  Shorthand for the first element in an array key (see `keyAtIndex()`).
-
-**key1**
-
-scalar|dictionary|array, read-only.  Shorthand for the second element in an array key (see `keyAtIndex()`).
-
-**key2**
-
-scalar|dictionary|array, read-only.  Shorthand for the third element in an array key (see `keyAtIndex()`).
-
-**key3**
-
-scalar|dictionary|array, read-only.  Shorthand for the fourth element in an array key (see `keyAtIndex()`).
-
-**localSequence**
+**sequenceNumber**
 
 integer, read-only.  The local sequence number of the associated doc/revision.
 Valid only if the 'sequences' and 'prefetch' properties were set in the query; otherwise returns 0
@@ -744,12 +880,11 @@ scalar|dictionary|array, read-only.  The value for this row as emitted by the ma
 
 ### Methods
 
-**keyAtIndex**(index)
+**getDocument**()
 
-* index (number): the array index of the key part to fetch
-
-If the row's key is an array, fetch the key value at the specified index.  If the key is not an array,
-index = 0 will fetch the entire key.  If the index is out of range, returns null.
+Returns the [`document`](#document) object that was used to generate this row.  This will be
+null if a grouping was enabled in the query because then the result rows don't correspond to individual
+documents.
 
 <a name="replication"/>
 ## Replication
@@ -760,7 +895,11 @@ is to declare your replication variable _outside_ of any event handlers or funct
 
 ### Properties
 
-**completed**
+**changesCount**
+
+number, read-only.  The total number of changes to be processed if the task is active, else 0.
+
+**completedChangesCount**
 
 boolean, read-only.  True if the replication is complete.
 
@@ -773,13 +912,9 @@ database is modified?  Default is false.
 
 boolean, read/write.  If true, create the target database if it doesn't already exist.  Default is false.
 
-**doc_ids**
+**docIds**
 
 array of string, read/write.  Sets the documents to specify as part of the replication.
-
-**error**
-
-dictionary, read-only.  The most recent error during replication, if any.
 
 **filter**
 
@@ -798,34 +933,43 @@ dictionary, read/write.  Parameters to pass to the filter function.
 dictionary, read/write. Extra HTTP headers to send in all requests to the remote server.
 Should map strings (header names) to strings.
 
-**mode**
+**isPull**
+
+boolean, read-only.  If true, the replication is pulling from the remote database to the local database.
+
+**isRunning**
+
+boolean, read-only.  True if the replication is currently running
+
+**lastError**
+
+dictionary, read-only.  The most recent error during replication, if any.
+
+**localDatabase**
+
+[`database`](#database) object, read-only. The database where the replication is stored.
+
+**remoteUrl**
+
+string, read-only.  The URL of the remote database.
+
+**status**
 
 number, read-only.  The current mode of the replication.  One of `module.REPLICATION_MODE_STOPPED`,
 `module.REPLICATION_MODE_OFFLINE`, `module.REPLICATION_MODE_IDLE`, or `module.REPLICATION_MODE_ACTIVE`.
 
-**persistent**
-
-boolean, read/write.  Is this replication remembered persistently in the _replicator database?
-Persistent continuous replications will automatically restart on the next launch
-or when the app returns to the foreground.
-
-**pull**
-
-boolean, read-only.  If true, the replication is pulling from the remote database to the local database.
-
-**remoteURL**
-
-string, read-only.  The URL of the remote database.
-
-**running**
-
-boolean, read-only.  True if the replication is currently running.
-
-**total**
-
-number, read-only.  The total number of changes to be processed if the task is active, else 0.
-
 ### Methods
+
+**restart**()
+
+Restarts a completed or failed replication.
+
+**setCredential**(credential)
+
+* credential (dictionary): the credentials to use on the remote server
+
+Sets the authentication credentials to use on the remote server.  Currently supports HTTP Basic 
+authentication with a dictionary that contains the keys `user` for the username and `pass` for the password.
 
 **start**()
 
