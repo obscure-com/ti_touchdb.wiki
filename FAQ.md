@@ -2,6 +2,10 @@
 
 Download the latest module builds from the Releases section of the project, then follow the instructions on the [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki.
 
+## Doesn't Couchbase already provide a Titanium module?
+
+Yes, that module can be found [here](https://github.com/couchbaselabs/couchbase-lite-titanium).  The two projects are completely independent, though they share a common goal of making it easy to use Couchbase Mobile in Titanium apps.
+
 ## Oh noes!  SystemExit: 65 when I try to build my project!
 
 The "SystemExit: 65" error means that your Titanium project ran into a problem when trying to run the `xcodebuild` command.  The actual build problem can be found near the end of the `build/iphone/build/build.log` file under your project home directory.  In the current version of the module, the most common problem is one or more linker errors that reference "armv6".  If you get that error, verify that you changed your Titanium SDK project templates like it said to do on the [usage instructions](https://github.com/pegli/ti_touchdb/wiki)?
