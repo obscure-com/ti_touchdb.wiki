@@ -1,6 +1,6 @@
 ## How do I install the module?
 
-Download the latest module builds from the links in the [README.md](https://github.com/pegli/ti_touchdb#downloads) file, then follow the instructions on the [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki.
+Download the latest module builds from the Releases section of the project, then follow the instructions on the [Home page](https://github.com/pegli/ti_touchdb/wiki) of the wiki.
 
 ## Oh noes!  SystemExit: 65 when I try to build my project!
 
@@ -19,11 +19,33 @@ https://github.com/couchbaselabs/TouchDB-iOS/wiki/Pre-Installing-Databases
 
 The idea is the same for Titanium projects -- you use the simulator to create TouchDB database files and include the prebuilt database files in the app's resources directory.  The first time the app launches, the prebuilt files are copied from the resources directory to the application support directory (on iOS) where they can be used by the module.
 
-_example coming soon_
+Here's an example of how to install a prebuilt database file named "elements":
+
+```javascript
+var titouchdb = require('com.obscure.titouchdb'), manager = titouchdb.databaseManager;
+
+var db;
+var basedir = Ti.Filesystem.getFile(Ti.Filesystem.resourcesDirectory, 'assets', 'prebuilt_db').path;
+var dbfile = [basedir, 'elements.cblite'].join(Ti.Filesystem.separator);
+var attdir = [basedir, 'elements attachments'].join(Ti.Filesystem.separator);
+if (manager.replaceDatabase('elements', dbfile, attdir)) {
+  db = manager.getExistingDatabase('elements');
+}
+else {
+  throw new Exception('could not install elements database');
+}
+```
 
 ## How to I provide authentication credentials when replicating to and from a CouchDB server?
 
-HTTP Basic authentication is supported by adding the username and password to the replication URL:
+Starting with version 1.0, use the `setCredentials()` method of the replication as follows:
+
+```javascript
+var pull = db.createPullReplication('myfunkycouchdb.iriscouch.com/music');
+pull.setCredentials({ user: 'scott', pass: 'tiger' });
+```
+
+HTTP Basic authentication is also supported by adding the username and password to the replication URL:
 
     var pullReplication = db.pullFromURL('http://scott:tiger@myfunkycouchdb.iriscouch.com/music');
 
