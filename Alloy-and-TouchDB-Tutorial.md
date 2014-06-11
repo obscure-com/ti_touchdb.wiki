@@ -9,8 +9,6 @@ This tutorial is suitable for intermediate-level Titanium developers and assumes
 can build an app and deploy it to a device for testing.  Some demonstrations of the app do
 require a device, but all of the code can be run on the iOS simulator or Android emulator.
 
-*This tutorial has NOT been updated for version 0.9 of the module!*
-
 Contents
 --------
 
@@ -96,7 +94,7 @@ initialization like this.  Create that file in Studio and add the following code
 ```javascript
 var titouchdb = require('com.obscure.titouchdb'),
     manager = titouchdb.databaseManager,
-    db = manager.databaseNamed(Alloy.CFG.books_db_name);
+    db = manager.getDatabase(Alloy.CFG.books_db_name);
 ```
 
 This code loads up the TiTouchDB module and makes sure that the database named "books" has been
@@ -148,8 +146,7 @@ Open the `app/styles/index.tss` file and replace the contents with the following
 
 ```css
 "#main": {
-  backgroundColor: 'white',
-  fullscreen: true
+  backgroundColor: 'white'
 }
 ```
 
@@ -363,11 +360,8 @@ into a Model object.  Edit the `extendCollection` function as follows:
   extendCollection: function(Collection) {
     _.extend(Collection.prototype, {
       map_row: function(Model, row) {
-      	var result = new Model(row.document.properties); 
-      	var attnames = row.document.currentRevision.attachmentNames;
-        if (attnames && attnames.length > 0) {
-          result.set('cover', row.document.currentRevision.attachmentNamed(attnames[0]).body);
-        }
+        var result = new Model(row.documentProperties);
+        // add custom properties here, if any
         return result;
       }
     });
@@ -375,13 +369,9 @@ into a Model object.  Edit the `extendCollection` function as follows:
   }
 ```
 
-The `map_row` function takes the source document object from the provided view row and
+The `map_row` function takes the source document properties from the provided view row and
 uses it to create a new instance of the type that is passed in the `Model` parameter, which will
-be a model type appropriate to the collection.  In addition, if there is at least one attachment,
-it will add the binary body of the attachment to the model under the name `cover`.  In a non-trivial
-app, you would probably want to fetch each attachment and test its content type to make sure
-you have an image, or use a naming convention for attachment images so you can fetch the cover
-image directly by name.
+be a model type appropriate to the collection.  Note that the `documentProperties` property of the row will be null if we didn't set `prefetch` to true in the view options above.
 
 That about wraps up the TouchDB-specific part of the tutorial!  From now on, we'll be working
 with the Backbone model objects just like you would if you were using one of the built-in
@@ -513,18 +503,25 @@ var book = arguments && arguments[0] || {};
 
 $.title.text = book.get('title');
 
-var cover = book.get('cover') || '/images/text_page.png'; 
+var att = book.attachmentNamed('cover.png');
+var cover = att ? att.content : '/images/text_page.png';
 $.cover.image = cover;
 
 $.tableViewRow.addEventListener('click', function(e) {
   Ti.App.fireEvent('books:edit_book', {
-	  book_id: book.id
+    book_id: book.id
   });
 });
 ```
 
-Recall that we added the `cover` property of the Book object in the collection mapping and that it
-is a blob of image data if present.
+So where did the `attachmentNamed()` function come from?  The TiTouchDB sync adapter automatically adds the following methods to all Model objects:
+
+* `attachmentNamed(name)`: fetch the attachment with the provided name as a Ti.Blob
+* `addAttachment(name, contentType, content)`: save an attachment with the specified name and content type. The `content` parameter is a Ti.Blob.
+* `removeAttachment(name)`: delete the attachment.
+* `attachmentNames()`: get a list of attachment names (returns an array of strings)
+
+If you add or remove an attachment from a model using one of these method, you should re-fetch the model object.
 
 We haven't implemented the table view sections yet, so let's do that in the `refresh()` method
 of `controllers/book_list.js`:
@@ -588,21 +585,15 @@ the server later on in the tutorial when we have support for editing books in th
 app.  Edit `app/alloy.js` and add the following code:
 
 ```javascript
-var pull = db.replicationFromDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
+var pull = db.createPullReplication(Alloy.CFG.remote_couchdb_server);
 pull.continuous = true;
-pull.addEventListener('progress', function(e) {
-  if (e.completed > (this.completed || 0)) {
+pull.addEventListener('status', function(e) {
+  if (pull.status == server.REPLICATION_MODE_IDLE) {
     Ti.App.fireEvent('books:update_from_server');
-    this.completed = e.completed;
   }
 });
-pull.restart();
+pull.start();
 ```
-
-*Android note*: as of October 2012, the `completed` property of the update event doesn't
-increment as expected in [TouchDB-Android](https://github.com/couchbaselabs/TouchDB-Android),
-preventing the app event from firing in the above code.  The workaround is to refresh the
-book list by changing the grouping.
 
 Add the remote CouchDB server URL to `app/config.json`:
 
@@ -704,7 +695,6 @@ Edit `app/styles/edit_book.tss` and replace the contents with the following styl
 ```javascript
 "Window": {
   backgroundColor: "white",
-  fullscreen: true,
 },
 
 "ScrollView": {
@@ -881,9 +871,9 @@ than the pull replication we set up in the earlier section.  Add the following c
 `app/alloy.js`:
 
 ```javascript
-var push = db.replicationToDatabaseAtURL(Alloy.CFG.remote_couchdb_server);
+var push = db.createPushReplication(Alloy.CFG.remote_couchdb_server);
 push.continuous = true;
-push.restart();
+push.start();
 ```
 
 Push replications also have `progress` events, but we don't need to update the app when the server
