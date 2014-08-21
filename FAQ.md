@@ -6,6 +6,10 @@ Download the latest module builds from the Releases section of the project, then
 
 Yes, that module can be found [here](https://github.com/couchbaselabs/couchbase-lite-titanium).  The two projects are completely independent, though they share a common goal of making it easy to use Couchbase Mobile in Titanium apps.
 
+## Why don't I see any results when I use `descending: true` and `startKey`/`endKey` in my query options?
+
+When you use `descending: true` in combination with start and end keys, you need to flip the values of the `startKey` and `endKey` query options.
+
 ## Oh noes!  SystemExit: 65 when I try to build my project!
 
 The "SystemExit: 65" error means that your Titanium project ran into a problem when trying to run the `xcodebuild` command.  The actual build problem can be found near the end of the `build/iphone/build/build.log` file under your project home directory.  In the current version of the module, the most common problem is one or more linker errors that reference "armv6".  If you get that error, verify that you changed your Titanium SDK project templates like it said to do on the [usage instructions](https://github.com/pegli/ti_touchdb/wiki)?
@@ -14,33 +18,34 @@ The "SystemExit: 65" error means that your Titanium project ran into a problem w
 
 If you installed the module properly and still get this error, clean and rebuild your project.
 
-## Can I bundle a preloaded database with my app?
+## How do I bundle a preloaded database with my app?
 
-Yes, this is supported by TouchDB, the library which is wrapped by this module.  The instructions
-for creating a predefined database for a native TouchDB project are here:
+First, you need to generate the database in Couchbase Mobile format.  The Couchbase docs describe [how this can be done](http://developer.couchbase.com/mobile/develop/guides/couchbase-lite/native-api/database/index.html#installing-pre-built).  Place the `.cblite` file and the attachments directory (if you are using attachments) in the assets folder of your Titanium project and use the `DatabaseManager.replaceDatabase()` function to install the preloaded copy.  For example, here's how to install a database named "elements" that is stored in `assets/CouchbaseLite`:
 
-https://github.com/couchbaselabs/TouchDB-iOS/wiki/Pre-Installing-Databases
-
-The idea is the same for Titanium projects -- you use the simulator to create TouchDB database files and include the prebuilt database files in the app's resources directory.  The first time the app launches, the prebuilt files are copied from the resources directory to the application support directory (on iOS) where they can be used by the module.
-
-Here's an example of how to install a prebuilt database file named "elements":
-
-```javascript
-var titouchdb = require('com.obscure.titouchdb'), manager = titouchdb.databaseManager;
-
-var db;
-var basedir = Ti.Filesystem.getFile(Ti.Filesystem.resourcesDirectory, 'assets', 'prebuilt_db').path;
-var dbfile = [basedir, 'elements.cblite'].join(Ti.Filesystem.separator);
-var attdir = [basedir, 'elements attachments'].join(Ti.Filesystem.separator);
-if (manager.replaceDatabase('elements', dbfile, attdir)) {
-  db = manager.getExistingDatabase('elements');
-}
-else {
-  throw new Exception('could not install elements database');
-}
-```
+    var basedir = Ti.Filesystem.getFile(Ti.Filesystem.resourcesDirectory, 'assets', 'CouchbaseLite').path;
+    var dbfile = [basedir, 'elements.cblite'].join(Ti.Filesystem.separator);
+    var attdir = [basedir, 'elements attachments'].join(Ti.Filesystem.separator);
+    if (manager.replaceDatabase('elements', dbfile, attdir)) {
+      return manager.getExistingDatabase('elements');
+    }
 
 ## How to I provide authentication credentials when replicating to and from a CouchDB server?
+
+Push and pull replication objects contain an `authenticator` property that controls server authentication.  The module object provides three methods for generating authenticator objects:
+
+* createBasicAuthenticator
+* createFacebookAuthenticator
+* createPersonaAuthenticator
+
+Example:
+
+    var titouchdb = require('com.obscure.titouchdb')
+    var push = db.createPushReplication("http://example.com/mydb");
+    push.authenticator = titouchdb.createBasicAuthenticator("scott", "tiger");
+
+Need secure storage for the username and password?  Consider using my [keychain module](https://github.com/pegli/ti_keychain).
+
+_Deprecated in 1.0.3_
 
 Starting with version 1.0, use the `setCredentials()` method of the replication as follows:
 
