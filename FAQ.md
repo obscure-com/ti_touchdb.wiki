@@ -18,6 +18,10 @@ The "SystemExit: 65" error means that your Titanium project ran into a problem w
 
 If you installed the module properly and still get this error, clean and rebuild your project.
 
+## Apple rejected my app because I'm storing too much data in iCloud.
+
+The TiTouchDB module uses the default location for the Couchbase Mobile database file and attachments, which is `<Application Home>/Library/Application Support/CouchbaseLite`.  According to Apple's [Performance Tuning](https://developer.apple.com/library/ios/documentation/iPhone/Conceptual/iPhoneOSProgrammingGuide/PerformanceTuning/PerformanceTuning.html) documentation, files located under the `Library/Application Support` directory will be backed up to iCloud unless the app specifically tells the OS to not to include them in the backup.  If you don't need iCloud backup of your TiTouchDB database, you can set the `excludedFromBackup` property on the DatabaseManager object to false.
+
 ## How do I bundle a preloaded database with my app?
 
 First, you need to generate the database in Couchbase Mobile format.  The Couchbase docs describe [how this can be done](http://developer.couchbase.com/mobile/develop/guides/couchbase-lite/native-api/database/index.html#installing-pre-built).  Place the `.cblite` file and the attachments directory (if you are using attachments) in the assets folder of your Titanium project and use the `DatabaseManager.replaceDatabase()` function to install the preloaded copy.  For example, here's how to install a database named "elements" that is stored in `assets/CouchbaseLite`:
