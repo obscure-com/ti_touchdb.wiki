@@ -1,9 +1,8 @@
 To learn more about Couchbase Lite, the underlying implementation of this module, see the [Couchbase Lite Wiki](https://github.com/couchbase/couchbase-lite-ios/wiki).  See the [Building](https://github.com/pegli/ti_touchdb/wiki/Building) page for information on how to build the module from source.
 
-Download the prebuilt module here:
+Download the prebuilt module from the Releases tab on the main project page or use gittio:
 
-* [iOS (version 1.0-beta)](https://pegli.github.s3.amazonaws.com/com.obscure.titouchdb-iphone-1.0-beta.zip)
-* [Android (version 0.9)](https://pegli.github.s3.amazonaws.com/com.obscure.titouchdb-android-0.9.zip)
+    $ gittio install com.obscure.titouchdb
 
 Want documentation?  We has some:
 
@@ -36,13 +35,7 @@ module/iphone/templates/___PROJECTNAME___.xcodeproj/project.pbxproj
 
 *IMPORTANT NOTE*: obviously, this will affect all the projects you build with the modified SDK.  You might consider copying your current SDK file and modifying the copy.
 
-As of version 1.0, the module no longer includes the Couchbase Mobile library.  You need to download the release package from the Couchbase Mobile developer site and install the libraries as follows:
-
-1. Get either the Enterprise Edition or Community Edition of Couchbase Mobile for iOS [here](http://www.couchbase.com/download#cb-mobile).  As of this writing, the packages are identical.
-1. The downloaded ZIP file should have been unpacked in your Downloads folder as `couchbase-lite-ios-community-1.0.0` (version number will vary, of course).
-1. Copy `CouchbaseLite.framework` and `CouchbaseLiteListener.framework` to `$HOME/Library/Frameworks`.
-
-Once you have the minimum SDK set and the Couchbase Lite framework packages installed, download the module ZIP file from Amazon S3 using the links on the main page of this Github project and install according to the [instructions from Appcelerator](http://docs.appcelerator.com/titanium/3.0/#!/guide/Using_a_Module).  Edit `tiapp.xml` to add the module declaration to the `modules` section:
+Once you have the minimum SDK set, download the module ZIP file and install according to the [instructions from Appcelerator](http://docs.appcelerator.com/titanium/3.0/#!/guide/Using_a_Module).  Edit `tiapp.xml` to add the module declaration to the `modules` section:
 
     <modules>
         <module platform="iphone">com.obscure.titouchdb</module>
