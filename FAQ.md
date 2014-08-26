@@ -49,7 +49,7 @@ Example:
 
 Need secure storage for the username and password?  Consider using my [keychain module](https://github.com/pegli/ti_keychain).
 
-_Deprecated in 1.0.3_
+_The following answer is deprecated as of version 1.0.3_
 
 Starting with version 1.0, use the `setCredentials()` method of the replication as follows:
 
