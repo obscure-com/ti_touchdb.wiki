@@ -316,7 +316,7 @@ an existing document, or a document is deleted.
 
 #### Properties
 
-**database**
+**source**
 
 [`database`](#database) object, read-only. The database where the change originated
 
@@ -465,10 +465,20 @@ revisionID.  Any object returned from **properties** will have this value, so it
 that object and pass it to **putProperties**() to do updates.  Returns a new [`revision`](#revision)
 object or null if the put failed.
 
-
 ### Events
 
-**change**: fired when modifications are made to the document.
+**change**: fired when a new revision is added to a document.
+
+#### Properties
+
+**source**
+
+[`document`](#document) object, read-only. The document where the change originated
+
+**change**
+
+[`DocumentChange`](#documentchange) object, read-only.  Object which describes the change
+to the document.
 
 
 <a name="attachment"/>
