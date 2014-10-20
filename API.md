@@ -193,6 +193,10 @@ string, read-only.  The database's name.
 Compacts the database, freeing up disk space by deleting old revisions of documents.  This should be
 run periodically, especially after making a lot of changes.  The compact operation is asynchronous.
 
+**close**()
+
+Close the database.  This method also stops all replications running in the database.
+
 **createAllDocumentsQuery**()
 
 Returns a [`query`](#query) that matches all documents in the database.
