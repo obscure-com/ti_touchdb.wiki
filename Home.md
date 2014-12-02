@@ -8,6 +8,7 @@ Want documentation?  We has some:
 
 * The [API documentation](/pegli/ti_touchdb/blob/master/mobile/noarch/documentation/index.md) lists
   all of the objects, properties, methods, and events provided by the TiTouchDB module.
+* Find out who is using TiTouchDB in [production applications](https://github.com/pegli/ti_touchdb/wiki/Projects-Using-TiTouchDB).
 * Every project needs a [FAQ](https://github.com/pegli/ti_touchdb/wiki/FAQ)
 * We have some sample apps:
     * [TouchBooks](/pegli/ti_touchdb/tree/master/samples/TouchBooks) is an adaptation of Apple's classic
