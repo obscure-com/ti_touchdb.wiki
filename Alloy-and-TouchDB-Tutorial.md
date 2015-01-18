@@ -349,7 +349,7 @@ to Collections.  Each view definition is an object with the following properties
   * `name` the name of the view
   * `map` the map function of the view
   * `reduce` an optional reduce function for the view
-* **view_options** (optional) any options that we want to use when we access the view.  In
+* **default_query_options** (optional) any options that we want to use when we access the view.  In
 this case, we are passing `prefetch: true` to instruct TouchDB to return the full source
 document with each view row.
 
