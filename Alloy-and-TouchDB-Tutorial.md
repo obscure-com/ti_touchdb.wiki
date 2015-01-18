@@ -326,11 +326,11 @@ config: {
     type: "titouchdb",
     dbname: "books", // no Alloy.CFG here?
     collection_name: "books",
-    views: [
-        { name: "by_author", map: "function(doc) { if (doc.author) { emit(doc.author, null); } }" },
-        { name: "by_published", map: "function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }" }
-    ],
-    view_options: {
+    views: {
+        by_author: { map: "function(doc) { if (doc.author) { emit(doc.author, null); } }" },
+        by_published: { map: "function(doc) { if (doc.published && doc.published.length > 0) { emit(doc.published[0], null); } }" }
+    },
+    default_query_options: {
       prefetch: true
     }
   }
